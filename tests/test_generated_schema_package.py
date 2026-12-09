@@ -39,6 +39,26 @@ from genome_spy.schema.mixins import TransformMethodMixin
 from genome_spy.schemapi import SchemaValidationError
 
 
+def test_raster_contact_map_spec_is_generated() -> None:
+    spec = (
+        gs.Chart(gs.lazy.hic("contact-map.hic", normalization="KR"))
+        .mark_raster(clamp=True)
+        .encode(
+            x=gs.X(dimension="x", type="locus"), y=gs.Y(dimension="y", type="locus")
+        )
+        .to_dict()
+    )
+
+    assert spec["data"] == {
+        "lazy": {"type": "hic", "url": "contact-map.hic", "normalization": "KR"}
+    }
+    assert spec["mark"] == {"type": "raster", "clamp": True}
+    assert spec["encoding"] == {
+        "x": {"dimension": "x", "type": "locus"},
+        "y": {"dimension": "y", "type": "locus"},
+    }
+
+
 def test_branch_transform_preserves_nested_transforms() -> None:
     spec = (
         gs.Chart([{"value": 1}])
@@ -274,7 +294,16 @@ def test_generated_schema_package_loads_real_genomespy_schema() -> None:
     assert schema["$schema"] == "http://json-schema.org/draft-07/schema#"
     assert len(schema["definitions"]) >= 200
     assert "UnitSpec" in schema["definitions"]
-    assert MARK_TYPES == ("rect", "point", "rule", "tick", "text", "link", "arrow")
+    assert MARK_TYPES == (
+        "rect",
+        "raster",
+        "point",
+        "rule",
+        "tick",
+        "text",
+        "link",
+        "arrow",
+    )
     # The committed package must match the pin the generator reads, which a
     # literal cannot check: a bumped pin leaves the old literal passing.
     assert SCHEMA_VERSION == _configured_core_version()

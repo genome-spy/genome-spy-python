@@ -56,7 +56,7 @@ LegendOrient_T: TypeAlias = Literal[
 LegendRegionAnchor_T: TypeAlias = Literal["start", "middle", "end"]
 LegendTitleOrient_T: TypeAlias = Literal["top", "bottom", "left", "right"]
 MarkType_T: TypeAlias = Literal[
-    "rect", "point", "rule", "tick", "text", "link", "arrow"
+    "rect", "raster", "point", "rule", "tick", "text", "link", "arrow"
 ]
 NumericDomain_T: TypeAlias = Sequence[float]
 OffsetChannel_T: TypeAlias = Literal["xOffset", "yOffset"]

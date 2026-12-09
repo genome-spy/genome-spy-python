@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.3.0",
+  "schema_version": "1.4.0",
   "definitions": [
     "AggregateOp",
     "AggregateParams",
@@ -31,6 +31,8 @@
     "BranchParams",
     "BrushConfig",
     "BuiltInThemeName",
+    "CategoricalCoverageParams",
+    "CategoryProjectionTarget",
     "CategorySelectionChannel",
     "CategorySelectionParameter<\"color\">",
     "CategorySelectionParameter<\"fill\">",
@@ -135,6 +137,8 @@
     "GradientIntervalSelectionParameter<\"stroke\">",
     "HConcatSpec",
     "HandledTooltip",
+    "HiGlassData",
+    "HicData",
     "IdentifierParams",
     "ImportSpec",
     "IndexDendrogramParams",
@@ -148,6 +152,7 @@
     "InlineLocusAssembly",
     "InteractionEventType",
     "IntervalSelectionParameter",
+    "JoinAggregateParams",
     "JsonDataFormat",
     "KeyDef",
     "LayerSpec",
@@ -166,6 +171,7 @@
     "LinearizeGenomicCoordinateParams",
     "LinkConfig",
     "LinkProps",
+    "LookupAxisGenomeInput",
     "LookupParams",
     "LookupSelfInput",
     "MarkConfig",
@@ -218,8 +224,13 @@
     "PositionalChannel",
     "PositionalIntervalSelectionParameter",
     "PrimaryPositionalChannel",
+    "ProjectExcludeParams",
+    "ProjectFieldsParams",
     "ProjectParams",
+    "PublishParams",
     "RangeConfig",
+    "RasterDimensionDef",
+    "RasterProps",
     "RecordSelectionParameter",
     "RectConfig",
     "RectProps",
@@ -259,12 +270,14 @@
     "SecondaryPositionalChannel",
     "SelectionDomainRef",
     "SelectionExtent",
+    "SelectionFieldTarget",
     "SelectionFilterParams",
     "SelectionInitIntervalMapping",
     "SelectionParameter",
     "SelectionPredicateDefinition",
     "SelectionPredicateOperand",
     "SelectionUnionTest",
+    "SemanticZoomFractions",
     "SeparatorProps",
     "SequenceGenerator",
     "SequenceParams",
@@ -330,6 +343,7 @@
     "ViewBackground",
     "ViewConfig",
     "ViewOpacityDef",
+    "ViewProjection",
     "ViewSpec",
     "ViewportDomainRef",
     "ViewportSizeDef",
@@ -341,6 +355,7 @@
   ],
   "marks": [
     "rect",
+    "raster",
     "point",
     "rule",
     "tick",
@@ -354,7 +369,6 @@
     "direction",
     "dx",
     "dy",
-    "facetIndex",
     "fill",
     "fillOpacity",
     "key",
@@ -412,9 +426,19 @@
       "method": "transform_branch"
     },
     {
+      "schema": "PublishParams",
+      "type": "publish",
+      "method": "transform_publish"
+    },
+    {
       "schema": "CoverageParams",
       "type": "coverage",
       "method": "transform_coverage"
+    },
+    {
+      "schema": "CategoricalCoverageParams",
+      "type": "categoricalCoverage",
+      "method": "transform_categorical_coverage"
     },
     {
       "schema": "CoordinateLookupParams",
@@ -495,6 +519,11 @@
       "schema": "IdentifierParams",
       "type": "identifier",
       "method": "transform_identifier"
+    },
+    {
+      "schema": "JoinAggregateParams",
+      "type": "joinaggregate",
+      "method": "transform_joinaggregate"
     },
     {
       "schema": "LinearizeGenomicCoordinateParams",
@@ -582,6 +611,14 @@
     {
       "type": "gff3",
       "method": "gff3"
+    },
+    {
+      "type": "hic",
+      "method": "hic"
+    },
+    {
+      "type": "higlass",
+      "method": "higlass"
     },
     {
       "type": "indexedFasta",
