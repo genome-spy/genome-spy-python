@@ -404,6 +404,43 @@ def test_prepared_paths_stay_in_ignored_cache(notebook_extension, tmp_path, file
         notebook_extension._prepared_paths(notebook, tmp_path)
 
 
+def test_atlas_download_resumes_and_reuses_verified_file(
+    notebook_extension, monkeypatch, tmp_path
+):
+    from hashlib import sha256
+    from io import BytesIO
+
+    spec = importlib.util.spec_from_file_location(
+        "prepare_guide_data", ROOT / "integrations/scanpy/prepare_guide_data.py"
+    )
+    command = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(command)
+    payload = b"abcdef"
+    monkeypatch.setattr(
+        command, "_OVARY_FILES", {".tsv": (len(payload), sha256(payload).hexdigest())}
+    )
+    monkeypatch.setattr(command, "sleep", lambda seconds: None)
+    requests = []
+
+    def open_range(request, timeout):
+        requests.append(request.get_header("Range"))
+        if len(requests) == 1:
+            response = BytesIO(payload[:3])
+            response.status = 200
+            response.headers = {}
+        else:
+            response = BytesIO(payload[3:])
+            response.status = 206
+            response.headers = {"Content-Range": "bytes 3-5/6"}
+        return response
+
+    monkeypatch.setattr(command, "urlopen", open_range)
+    path = command._download_atlas_file(tmp_path, ".tsv")
+    assert path.read_bytes() == payload
+    assert command._download_atlas_file(tmp_path, ".tsv") == path
+    assert requests == [None, "bytes=3-"]
+
+
 def test_preparation_command_reuses_matching_inputs(
     notebook_extension, monkeypatch, tmp_path
 ):
@@ -416,8 +453,10 @@ def test_preparation_command_reuses_matching_inputs(
     spec.loader.exec_module(command)
     monkeypatch.setattr(command, "ROOT", tmp_path)
     monkeypatch.setattr(sc.settings, "_datasetdir", sc.settings.datasetdir)
-    monkeypatch.setattr("sys.argv", ["prepare_guide_data.py", "example"])
-    guide = tmp_path / "integrations/scanpy/guides/example.ipynb"
+    seed_calls = []
+    monkeypatch.setattr(command, "_prepare_ovary_data", seed_calls.append)
+    monkeypatch.setattr("sys.argv", ["prepare_guide_data.py", "umap"])
+    guide = tmp_path / "integrations/scanpy/guides/umap.ipynb"
     guide.parent.mkdir(parents=True)
     guide.write_text(
         json.dumps(
@@ -444,6 +483,7 @@ def test_preparation_command_reuses_matching_inputs(
     stamp = target.stat().st_mtime_ns
     command.main()
     assert target.stat().st_mtime_ns == stamp
+    assert seed_calls == [tmp_path / "tmp/scanpy-datasets"]
     assert notebook_extension._preparation_current(
         json.loads(guide.read_text()), tmp_path
     )
