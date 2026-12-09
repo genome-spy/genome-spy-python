@@ -18,18 +18,28 @@ def _require_scanpy(context: str = "gsc.pl.umap") -> Any:
         installed = version("scanpy")
     except PackageNotFoundError as error:
         raise ImportError(
-            f"{context} requires genome-spy-python[scanpy] (Scanpy >=1.11.5,<1.13)."
+            f"{context} requires genome-spy-python[scanpy] (Scanpy >=1.11.5,<1.14)."
         ) from error
     from packaging.specifiers import SpecifierSet
 
-    if not SpecifierSet(">=1.11.5,<1.13").contains(installed, prereleases=False):
+    if not SpecifierSet(">=1.11.5,<1.14").contains(installed, prereleases=False):
         raise ImportError(
-            f"{context} supports Scanpy >=1.11.5,<1.13; found {installed}. "
+            f"{context} supports Scanpy >=1.11.5,<1.14; found {installed}. "
             "Install genome-spy-python[scanpy]."
         )
     import scanpy
 
     return scanpy
+
+
+def _scanpy_frameon(sc: Any) -> bool:
+    """Read the default set by Scanpy's set_figure_params."""
+    if hasattr(sc.settings, "_frameon"):
+        return bool(sc.settings._frameon)
+
+    from scanpy.plotting.legacy import mpl_settings
+
+    return bool(mpl_settings.FRAMEON)
 
 
 def _check_kwargs(

@@ -51,7 +51,7 @@ Native presentation and interaction defaults may deliberately differ after
 plot-by-plot review; document and test each accepted difference. Add keyword-only
 GenomeSpy controls. Track meaningful unsupported parameters until implemented or
 explicitly resolved as a renderer boundary. Signature presence alone is not support.
-Support Scanpy >=1.11.5,<1.13, with the reference environment pinned to 1.11.5.
+Support Scanpy >=1.11.5,<1.14, with the reference environment pinned to 1.11.5.
 Validate both ends of the range and audit changed parameters before widening it.
 Keep base and namespace imports free of the scientific stack.
 
@@ -324,8 +324,8 @@ uv run pytest tests/integrations/scanpy/test_notebooks.py -m workflow
 
 | When | Scanpy jobs |
 | --- | --- |
-| Every PR | Fast Python checks on pinned 1.11.5/Python 3.11 and current 1.12.4/Python 3.12. Browser smoke once on the pinned stack. No full notebook renders, reference generation or timing benchmarks. |
-| Main and explicit full dispatch | Full Python checks on supported Python 3.11–3.13 with pinned Scanpy, plus current 1.12.4 compatibility. Full browser/reference comparisons once on the pinned stack; current-version interaction subset. Both workflows once. |
+| Every PR | Fast Python checks on pinned 1.11.5/Python 3.11 and compatibility on 1.12.6/Python 3.12 and 1.13.0/Python 3.13. Browser smoke once on the pinned stack. No full notebook renders, reference generation or timing benchmarks. |
+| Main and explicit full dispatch | Full Python checks on supported Python 3.11–3.13 with pinned Scanpy, plus full Python compatibility on 1.12.6 and 1.13.0. Full browser/reference comparisons once on the pinned stack; current-version interaction subset. Both workflows once. |
 | Release (`workflow_call`) | Require the full checks above before building/publishing. Release must explicitly request full mode so the cheaper PR defaults cannot weaken it. |
 
 Base Linux/Windows jobs continue without Scanpy. Move lightweight import and

@@ -149,18 +149,26 @@ jobs:
   scanpy-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.12"
+            scanpy: "1.12.6"
+          - python: "3.13"
+            scanpy: "1.13.0"
     env:
       MPLBACKEND: Agg
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v9.0.0
         with:
-          python-version: "3.12"
-      - name: Install current Scanpy separately from the reference environment
+          python-version: ${{ matrix.python }}
+      - name: Install Scanpy separately from the reference environment
         run: |
-          uv venv --python 3.12 "$RUNNER_TEMP/scanpy-compat"
+          uv venv --python "${{ matrix.python }}" "$RUNNER_TEMP/scanpy-compat"
           uv pip install --python "$RUNNER_TEMP/scanpy-compat/bin/python" \
-            -e '.[scanpy]' 'scanpy==1.12.4' pytest pillow playwright pyarrow
+            -e '.[scanpy]' 'scanpy==${{ matrix.scanpy }}' pytest pillow playwright pyarrow
       - name: Fast compatibility checks
         if: github.ref != 'refs/heads/main' && !inputs.full_scanpy
         run: >-

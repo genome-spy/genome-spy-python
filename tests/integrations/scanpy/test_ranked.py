@@ -14,7 +14,12 @@ from genome_spy.integrations.scanpy._ranking.data import (
     ranked_features,
     ranked_statistic,
 )
-from tests.integrations.scanpy.helpers import points, scanpy_rank_labels, units
+from tests.integrations.scanpy.helpers import (
+    patch_scanpy_setting,
+    points,
+    scanpy_rank_labels,
+    units,
+)
 from tests.integrations.scanpy.ranked_fixture import make_ranked_adata, ranked_cases
 
 sc = pytest.importorskip("scanpy")
@@ -369,8 +374,8 @@ class TestRanked:
         monkeypatch.setattr(
             TopLevelSpec, "display", lambda self: displayed.append(self)
         )
-        monkeypatch.setattr(sc.settings, "_autoshow", autoshow)
-        monkeypatch.setattr(sc.settings, "_autosave", True)
+        patch_scanpy_setting(monkeypatch, sc.settings, "autoshow", autoshow)
+        patch_scanpy_setting(monkeypatch, sc.settings, "autosave", True)
         result = gsc.pl.ranking(
             make_ranked_adata(), "uns", "score_name", dictionary="provided", show=show
         )
@@ -554,15 +559,19 @@ class TestRankedStatistics:
 
     @pytest.mark.parametrize("metric", RANKED_STATISTICS_METRICS)
     @pytest.mark.parametrize("symbols", [False, True])
-    def test_color_table_matches_pinned_scanpy_public_getter_and_transform(
-        self, metric, symbols
-    ):
-        from scanpy.plotting._tools import _get_values_to_plot
-
+    def test_color_table_matches_scanpy_ranked_matrixplot(self, metric, symbols):
         a = make_ranked_adata()
         genes = ["S2", "S4", "S2", "S1"] if symbols else ["g2", "g4", "g2", "g1"]
         symbol_key = "symbol" if symbols else None
-        expected = _get_values_to_plot(a, metric, genes, gene_symbols=symbol_key)
+        expected = sc.pl.rank_genes_groups_matrixplot(
+            a,
+            values_to_plot=metric,
+            var_names=genes,
+            gene_symbols=symbol_key,
+            dendrogram=False,
+            return_fig=True,
+            show=False,
+        ).values_df
         actual = ranked_statistics_statistic(a, metric, genes, gene_symbols=symbol_key)
         pd.testing.assert_frame_equal(actual, expected, check_names=False)
 

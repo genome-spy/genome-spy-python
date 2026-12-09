@@ -22,9 +22,18 @@ from genome_spy.integrations.scanpy._expression.grouped_data import (
 )
 from tests.integrations.scanpy.embedding_fixtures import make_adata
 from tests.integrations.scanpy.expression_fixtures import make_grouped_adata
+from tests.integrations.scanpy.helpers import patch_scanpy_setting
 
 sc = pytest.importorskip("scanpy")
 CONTRACT_FIXTURES = Path(__file__).with_name("fixtures")
+REMOVED_IN_SCANPY_113 = {
+    "filter_genes_dispersion",
+    "paga_adjacency",
+    "pca_scatter",
+    "timeseries",
+    "timeseries_as_heatmap",
+    "timeseries_subplot",
+}
 
 
 class TestContract:
@@ -63,7 +72,7 @@ class TestContract:
             source.obsm["X_umap"] = source.obsm["X_pca"][:, :2].copy()
         options = {"color": ["group", "g1"]} if family != "matrix" else {}
         displayed = []
-        monkeypatch.setattr(sc.settings, "_autosave", False)
+        patch_scanpy_setting(monkeypatch, sc.settings, "autosave", False)
         monkeypatch.setattr(
             gs.TopLevelSpec, "display", lambda self: displayed.append(self)
         )
@@ -77,7 +86,7 @@ class TestContract:
     def test_shared_preparation_handles_automatic_saving(
         self, monkeypatch, autosave, save, rejected
     ):
-        monkeypatch.setattr(sc.settings, "_autosave", autosave)
+        patch_scanpy_setting(monkeypatch, sc.settings, "autosave", autosave)
         if rejected:
             with pytest.raises(NotImplementedError, match="automatic image saving"):
                 pl._prepare_plot(False, save, context="gsc.pl.matrix")
@@ -179,22 +188,41 @@ class TestContract:
         with pytest.raises(error, match="gsc.pl.umap"):
             gsc.pl.umap(object(), **options)
 
+    def test_umap_respects_scanpy_frame_default_and_explicit_override(
+        self, monkeypatch
+    ):
+        if hasattr(sc.settings, "_frameon"):
+            monkeypatch.setattr(sc.settings, "_frameon", False)
+        else:
+            from scanpy.plotting.legacy import mpl_settings
+
+            monkeypatch.setattr(mpl_settings, "FRAMEON", False)
+        adata = make_adata()
+        default_frame = gsc.pl.umap(adata, show=False).to_dict()["config"]["view"]
+        visible_frame = gsc.pl.umap(adata, frameon=True, show=False).to_dict()[
+            "config"
+        ]["view"]
+        assert default_frame["strokeWidth"] == 0
+        assert visible_frame["strokeWidth"] > 0
+
     @pytest.mark.parametrize("context", ["umap", "DotPlot", "MatrixPlot"])
-    @pytest.mark.parametrize("installed", ["1.11.4", "1.13.0", "1.12.4rc1"])
+    @pytest.mark.parametrize("installed", ["1.11.4", "1.14.0", "1.13.0rc1"])
     def test_wrong_version_has_an_actionable_error(
         self, monkeypatch, context, installed
     ) -> None:
         monkeypatch.setattr(_guards, "version", lambda _: installed)
         with pytest.raises(
             ImportError,
-            match=f"gsc.pl.{context} supports Scanpy >=1.11.5,<1.13; found {installed}",
+            match=f"gsc.pl.{context} supports Scanpy >=1.11.5,<1.14; found {installed}",
         ):
             if context != "umap":
                 getattr(gsc.pl, context)(object(), ["g1"], "group")
             else:
                 gsc.pl.umap(object(), show=False)
 
-    @pytest.mark.parametrize("installed", ["1.11.5", "1.11.6", "1.12.0", "1.12.4"])
+    @pytest.mark.parametrize(
+        "installed", ["1.11.5", "1.11.6", "1.12.0", "1.12.6", "1.13.0"]
+    )
     def test_supported_versions_return_the_scanpy_module(
         self, monkeypatch, installed
     ) -> None:
@@ -220,7 +248,7 @@ class TestContract:
         monkeypatch.setattr(
             chart.__class__, "display", lambda self: displayed.append(self)
         )
-        monkeypatch.setattr(sc.settings, "_autoshow", autoshow)
+        patch_scanpy_setting(monkeypatch, sc.settings, "autoshow", autoshow)
         result = pl._finish_plot(chart, show, sc)
         expected = autoshow if show is None else show
         assert displayed == ([chart] if expected else [])
@@ -230,14 +258,17 @@ class TestContract:
         reference = json.loads((CONTRACT_FIXTURES / "api.json").read_text())["entries"]
         current = {
             name: {"kind": "class" if inspect.isclass(value) else "function"}
-            for name, value in vars(sc.pl).items()
+            for name in dir(sc.pl)
             if not name.startswith("_")
-            and callable(value)
+            and callable(value := getattr(sc.pl, name))
             and getattr(value, "__module__", "").startswith("scanpy")
         }
-        additions = (
-            {"dogplot"} if Version(version("scanpy")) >= Version("1.12") else set()
-        )
+        installed = Version(version("scanpy"))
+        additions = {"dogplot"} if installed >= Version("1.12") else set()
+        if installed >= Version("1.13"):
+            additions.add("dot_area")
+            for name in REMOVED_IN_SCANPY_113:
+                del reference[name]
         assert current.keys() == reference.keys() | additions
         assert {name: current[name] for name in reference} == reference
 
@@ -245,14 +276,20 @@ class TestContract:
         "family", [name for name in pl.__all__ if name != "EmbeddingSummary"]
     )
     def test_public_signatures_preserve_scanpy_contract(self, family):
-        upstream = inspect.signature(getattr(sc.pl, family)).parameters
-        if "args" in upstream:
-            # Scanpy 1.12 hides these deprecated signatures behind forwarding wrappers.
+        target = getattr(sc.pl, family, None)
+        upstream = inspect.signature(target).parameters if target is not None else {}
+        if target is None or "args" in upstream:
             reference = json.loads((CONTRACT_FIXTURES / "api.json").read_text())
-            assert list(upstream) == [
-                "args",
-                "params" if family == "pca_scatter" else "kwargs",
-            ]
+            if target is None:
+                assert Version(version("scanpy")) >= Version("1.13")
+                assert family in REMOVED_IN_SCANPY_113
+                if family not in reference["legacy_parameters"]:
+                    return
+            else:
+                assert list(upstream) == [
+                    "args",
+                    "params" if family == "pca_scatter" else "kwargs",
+                ]
             parameters = reference["legacy_parameters"][family]
         else:
             parameters = [
@@ -285,7 +322,13 @@ class TestContract:
                     and parameter["default"] == "None"
                 )
                 continue
-            # Rejection is tested separately; no native group colormap support.
+            if (family, name) in {("paga", "rng"), ("paga", "ncols"), ("sim", "rng")}:
+                assert parameter["kind"] == "KEYWORD_ONLY"
+                assert parameter["default"] == (
+                    "0 (legacy)" if family == "sim" else "None"
+                )
+                assert name not in native
+                continue
             actual = native[name]
             assert actual.kind.name == parameter["kind"]
             default = (
