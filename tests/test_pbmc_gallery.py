@@ -170,7 +170,9 @@ def test_pbmc_umap_grid_shares_coordinates_and_one_arrow_table() -> None:
     assert set(labels["encoding"]["color"]["scale"]["domain"]) == set(
         pbmc_markers().obs.cell_type
     )
-    assert spec["concat"][0]["encoding"]["color"]["legend"]["title"] == "log1p(counts)"
+    assert (
+        spec["concat"][0]["encoding"]["color"]["legend"]["title"] == "CD79A expression"
+    )
     assert all(
         panel["encoding"]["color"]["legend"] is None for panel in spec["concat"][1:6]
     )

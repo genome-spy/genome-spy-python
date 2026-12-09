@@ -81,6 +81,29 @@ def test_python_reproduces_upstream_surround_structure(
             "growthAnnotation": "growth_patterns",
             "originAnnotation": "sample_origins",
         }
+        assert actual.pop("params") == [
+            {"name": name, "value": None} for name in annotations.values()
+        ]
+        cells = actual["spec"]["layer"][0]
+        assert cells["params"].pop() == {
+            "bind": "legend",
+            "name": "expression_range",
+            "select": {"type": "interval", "encodings": ["color"]},
+        }
+        lookup_values = cells["transform"][1]["values"]
+        assert lookup_values[-2:] == ["growthPattern", "sampleOrigin"]
+        del lookup_values[-2:]
+        assert cells["transform"].pop() == {
+            "type": "formula",
+            "as": "legend_opacity",
+            "expr": "<expression>",
+        }
+        assert cells["encoding"].pop("opacity") == {
+            "field": "legend_opacity",
+            "type": "quantitative",
+            "scale": None,
+            "legend": None,
+        }
         right = actual["surround"]["right"]
         for annotation in right["views"] if isinstance(right, dict) else right:
             name = annotation.get("name")
@@ -91,6 +114,7 @@ def test_python_reproduces_upstream_surround_structure(
                 {
                     "bind": "legend",
                     "name": parameter,
+                    "push": "outer",
                     "select": {"type": "point", "encodings": ["color"]},
                 }
             ]
@@ -110,6 +134,9 @@ def test_python_expressions_match_upstream_results(example: str, upstream: str) 
     spec, reference = _specs(example, upstream)
     actual = _expressions(spec)
     expected = _expressions(reference)
+    if example == "clustered_heatmap":
+        # The local legend formula has no counterpart in the upstream example.
+        actual.pop("/spec/layer/0/transform/4/expr")
     assert actual.keys() == expected.keys()
     pairs = [
         [path, expression, expected[path]]

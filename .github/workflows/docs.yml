@@ -43,10 +43,9 @@ jobs:
         with:
           path: docs/_build/html
 
-  # Publish only on a released version (or manual dispatch), so the public docs
-  # track releases while pushes to main are validated as a build check.
+  # Manual runs on release-candidate branches validate the build without deploying it.
   deploy:
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     environment:
