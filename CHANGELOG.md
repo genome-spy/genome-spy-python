@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-09
+
+### Added
+
+- Generated Python support for raster marks, HiGlass and Juicer Hi-C sources,
+  expression-controlled view visibility, and the `joinaggregate`, `publish`,
+  and categorical coverage transforms.
+- Add a torus gallery example and examples of linked legend interactions.
+
+### Changed
+
+- Upgrade the bundled GenomeSpy Core, controls, Inspector, and schema to
+  [1.4.0](https://github.com/genome-spy/genome-spy/releases/tag/v1.4.0).
+  The browser runtime now uses columnar dataflow.
+
+### Fixed
+
+- Preserve nested setters when the upstream schema shares definitions across
+  branches, and honor optional arguments in generated expression helpers.
+- Build the Scanpy UMAP guide from verified EMBL-EBI archive files when
+  preparing documentation on a fresh checkout.
+
+### Removed
+
+- Remove the generated `FacetIndex` helper, following Core's removal of the
+  internal `facetIndex` encoding.
+
 ## [0.10.0] - 2026-11-05
 
 ### Added
@@ -277,6 +304,7 @@ First public alpha release, targeting GenomeSpy Core 0.87.0.
 - Packaged example datasets, documentation, tutorials, and an interactive
   visualization gallery.
 
+[0.11.0]: https://github.com/genome-spy/genome-spy-python/compare/v0.10.0...v0.11.0
 [0.8.0]: https://github.com/genome-spy/genome-spy-python/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/genome-spy/genome-spy-python/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/genome-spy/genome-spy-python/compare/v0.5.0...v0.6.0
