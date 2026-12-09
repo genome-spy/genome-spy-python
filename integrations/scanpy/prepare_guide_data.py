@@ -31,6 +31,7 @@ _ATLAS_URL = (
     "https://ftp.ebi.ac.uk/pub/databases/microarray/data/atlas/sc_experiments/"
     f"{_OVARY_ACCESSION}/{_OVARY_ACCESSION}"
 )
+_ATLAS_CHUNK_SIZE = 8 * 1024**2
 _OVARY_FILES = {
     ".aggregated_filtered_counts.mtx.gz": (
         208_797_424,
@@ -58,30 +59,32 @@ def _download_atlas_file(directory: Path, suffix: str) -> Path:
         return path
 
     partial = path.with_suffix(path.suffix + ".partial")
-    for attempt in range(6):
-        offset = partial.stat().st_size if partial.exists() else 0
-        if offset >= size:
-            break
-        headers = {"Range": f"bytes={offset}-"} if offset else {}
-        request = Request(f"{_ATLAS_URL}{suffix}", headers=headers)
-        try:
-            with urlopen(request, timeout=30) as response:  # noqa: S310
-                mode = "wb"
-                if response.status == 206:
-                    if not response.headers.get("Content-Range", "").startswith(
-                        f"bytes {offset}-"
-                    ):
-                        raise OSError(f"Unexpected byte range for {path.name}")
-                    mode = "ab"
-                with partial.open(mode) as output:
-                    copyfileobj(response, output, length=1024**2)
-            if partial.stat().st_size >= size:
-                break
-            raise OSError(f"Incomplete transfer for {path.name}")
-        except (OSError, HTTPException) as error:
-            if attempt == 5:
-                raise RuntimeError(f"Could not download {path.name}") from error
-            sleep(1 + attempt)
+    with partial.open("ab") as output:
+        # The archive can close long responses early, even after a resumed request.
+        for offset in range(output.tell(), size, _ATLAS_CHUNK_SIZE):
+            end = min(offset + _ATLAS_CHUNK_SIZE, size) - 1
+            request = Request(
+                f"{_ATLAS_URL}{suffix}", headers={"Range": f"bytes={offset}-{end}"}
+            )
+            for attempt in range(6):
+                try:
+                    with urlopen(request, timeout=30) as response:  # noqa: S310
+                        if response.headers.get(
+                            "Content-Range"
+                        ) != f"bytes {offset}-{end}/{size}" and not (
+                            response.status == 200 and offset == 0 and end + 1 == size
+                        ):
+                            raise OSError(f"Unexpected byte range for {path.name}")
+                        copyfileobj(response, output, length=1024**2)
+                    if output.tell() != end + 1:
+                        raise OSError(f"Incomplete byte range {offset}-{end}")
+                    break
+                except (OSError, HTTPException) as error:
+                    output.truncate(offset)
+                    output.seek(offset)
+                    if attempt == 5:
+                        raise RuntimeError(f"Could not download {path.name}") from error
+                    sleep(1 + attempt)
 
     if _file_digest(partial) != digest:
         partial.unlink()
