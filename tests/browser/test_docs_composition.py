@@ -44,7 +44,7 @@ window.api = await embed(document.querySelector('#chart'), SPEC, {bare:true});
                     const views = api.debug.getViewRoot().getDescendants();
                     const labels = views.find(v => v.spec?.encoding?.text?.field === 'text');
                     const title = views.find(v => v.spec?.mark?.text === 'group');
-                    const headings = [...labels.getCollector().getData()].map(d => ({
+                    const headings = [...labels.getDataReadout().getData()].map(d => ({
                         text: d.text,
                         x: labels.coords.x + d.x * labels.coords.width,
                         y: labels.coords.y + (1 - d.y) * labels.coords.height,
@@ -195,7 +195,7 @@ def test_gallery_legends_dim_the_same_cells_across_views(example: str) -> None:
             page.wait_for_timeout(500)
             entry = page.evaluate("""() => {
                 const v=api.debug.getViewRoot().getDescendants().find(v=>v.spec.name==='symbols');
-                const d=v.getCollector().getData()[0];
+                const [d]=v.getDataReadout().getData();
                 return {x:v.coords.x+v.mark.encoders.x(d)*v.coords.width,y:v.coords.y+(1-v.mark.encoders.y(d))*v.coords.height,value:d.value};
             }""")
             page.mouse.move(entry["x"], entry["y"])
@@ -203,12 +203,12 @@ def test_gallery_legends_dim_the_same_cells_across_views(example: str) -> None:
             page.mouse.click(entry["x"], entry["y"])
             checks = """() => api.debug.getViewRoot().getDescendants()
                 .filter(v=>v.spec.encoding?.opacity?.field==='legend_opacity')
-                .map(v=>[...v.getCollector().getData()].map(d=>({
+                .map(v=>[...v.getDataReadout().getData()].map(d=>({
                     group:d.cell_type,opacity:d.legend_opacity,counts:d.n_counts,
                 })))"""
             page.wait_for_function("""() => api.debug.getViewRoot().getDescendants()
                 .filter(v=>v.spec.encoding?.opacity?.field==='legend_opacity')
-                .every(v=>[...v.getCollector().getData()].some(d=>d.legend_opacity<.1))""")
+                .every(v=>[...v.getDataReadout().getData()].some(d=>d.legend_opacity<.1))""")
             rows = page.evaluate(checks)
             assert len(rows) == (8 if example == "pbmc_umap_genes" else 1)
             for panel in rows:
@@ -231,7 +231,7 @@ def test_gallery_legends_dim_the_same_cells_across_views(example: str) -> None:
             page.wait_for_function(
                 """group => api.debug.getViewRoot().getDescendants()
                 .filter(v=>v.spec.encoding?.opacity?.field==='legend_opacity')
-                .every(v=>[...v.getCollector().getData()].every(d=>
+                .every(v=>[...v.getDataReadout().getData()].every(d=>
                     d.legend_opacity === (d.cell_type===group && (EXPRESSION) ? BRIGHT : DIM)))""".replace(
                     "EXPRESSION", expected
                 )
