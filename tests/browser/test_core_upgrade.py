@@ -8,6 +8,42 @@ import pytest
 playwright = pytest.importorskip("playwright.sync_api")
 
 
+def test_core_1_4_joinaggregate_keeps_rows_and_adds_group_totals() -> None:
+    from genome_spy._embed import bundled_module_url
+
+    chart = (
+        gs.Chart(
+            [{"group": "A", "x": 3}, {"group": "B", "x": 7}, {"group": "A", "x": 2}]
+        )
+        .transform_joinaggregate(
+            ops=["sum"], fields=["x"], as_=["total"], groupby=["group"]
+        )
+        .mark_point()
+        .encode(x="total:Q", y="x:Q")
+        .properties(name="source")
+    )
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch()
+        try:
+            page = browser.new_page(offline=True)
+            page.set_content('<div id="chart"></div>')
+            rows = page.evaluate(
+                """async ({url, spec}) => {
+                    const {embed} = await import(url);
+                    const api = await embed(document.querySelector('#chart'), spec);
+                    return api.views.get({scope: [], view: 'source'}).data.read({scope: 'all', limit: 10}).rows;
+                }""",
+                {"url": bundled_module_url("embed"), "spec": chart.to_dict()},
+            )
+            assert [(row["group"], row["x"], row["total"]) for row in rows] == [
+                ("A", 3, 5),
+                ("B", 7, 7),
+                ("A", 2, 5),
+            ]
+        finally:
+            browser.close()
+
+
 def test_core_1_3_branch_publishes_values_and_preserves_main_rows() -> None:
     from genome_spy._embed import bundled_module_url
 

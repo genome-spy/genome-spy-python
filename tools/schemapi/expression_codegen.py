@@ -170,9 +170,9 @@ def _parse_parameters(source: str) -> tuple[ExpressionParameterSpec, ...]:
     parameters: list[ExpressionParameterSpec] = []
     for match in _PARAMETER_RE.finditer(source):
         raw_name = html.unescape(match.group("name")).strip()
-        name = _python_identifier(raw_name)
+        name = _python_identifier(raw_name.removesuffix("?"))
         prefix = source[: match.start()]
-        optional = prefix.count("[") > prefix.count("]")
+        optional = raw_name.endswith("?") or prefix.count("[") > prefix.count("]")
         parameters.append(ExpressionParameterSpec(name=name, optional=optional))
 
     if "..." in source and parameters:

@@ -41,6 +41,7 @@ from genome_spy.schema import core
 
 def layer(
     *charts: TopLevelSpec | ImportedView,
+    aspectRatio: float | UndefinedType = Undefined,
     assembly: str | UndefinedType = Undefined,
     axes: AxesKwds | UndefinedType = Undefined,
     background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -98,6 +99,7 @@ def layer(
         | core.RulerParameter
     ]
     | UndefinedType = Undefined,
+    projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
     resolve: ResolveKwds | UndefinedType = Undefined,
     scales: ScalesKwds | UndefinedType = Undefined,
     templates: dict[str, Any] | UndefinedType = Undefined,
@@ -115,7 +117,9 @@ def layer(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -132,13 +136,15 @@ def layer(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -158,7 +164,7 @@ def layer(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -173,6 +179,7 @@ def layer(
     """Return a layer composition of the given charts.
 
     Args:
+        aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
         assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
         axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
         background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -193,16 +200,17 @@ def layer(
         overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
         padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
         params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
+        projection (ViewProjection | dict[str, Any]): Coordinate projection shared by the layers. A triangle projects matrix positions to a midpoint and signed separation on a fixed 45° track. Only x has an axis and supports navigation. Null keeps Cartesian coordinates.
         resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
         scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         *charts: Child plots.
@@ -214,6 +222,7 @@ def layer(
         SchemaValidationError: If the composed specification is invalid when serialized.
     """
     properties = {
+        "aspectRatio": aspectRatio,
         "assembly": assembly,
         "axes": axes,
         "background": background,
@@ -234,6 +243,7 @@ def layer(
         "overhang": overhang,
         "padding": padding,
         "params": params,
+        "projection": projection,
         "resolve": resolve,
         "scales": scales,
         "templates": templates,
@@ -332,7 +342,9 @@ def hconcat(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -349,13 +361,15 @@ def hconcat(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -374,7 +388,7 @@ def hconcat(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -416,10 +430,10 @@ def hconcat(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         *charts: Child plots.
@@ -550,7 +564,9 @@ def vconcat(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -567,13 +583,15 @@ def vconcat(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -592,7 +610,7 @@ def vconcat(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -634,10 +652,10 @@ def vconcat(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         *charts: Child plots.
@@ -767,7 +785,9 @@ def concat(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -784,13 +804,15 @@ def concat(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -809,7 +831,7 @@ def concat(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -851,10 +873,10 @@ def concat(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         *charts: Child plots.
@@ -914,6 +936,7 @@ def multiscale(
     | core.FadedMultiscaleStops
     | dict[str, Any]
     | core.TransitionedMultiscaleStops,
+    aspectRatio: float | UndefinedType = Undefined,
     assembly: str | UndefinedType = Undefined,
     axes: AxesKwds | UndefinedType = Undefined,
     background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -988,7 +1011,9 @@ def multiscale(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -1005,13 +1030,15 @@ def multiscale(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -1031,7 +1058,7 @@ def multiscale(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -1047,6 +1074,7 @@ def multiscale(
 
     Args:
         stops (Sequence[float | ExprRef | dict[str, Any]] | FadedMultiscaleStops | dict[str, Any] | TransitionedMultiscaleStops): Stop definition that controls transitions between the multiscale levels. - ``number[]`` is shorthand for ``{ metric: "unitsPerPixel", values: ... }`` - ``(number | ExprRef)[]`` supports mixed constants and expressions - Object form allows configuring metric, channel, and fade.
+        aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
         assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
         axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
         background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -1072,11 +1100,11 @@ def multiscale(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         *charts: Child plots.
@@ -1089,6 +1117,7 @@ def multiscale(
     """
     properties = {
         "stops": stops,
+        "aspectRatio": aspectRatio,
         "assembly": assembly,
         "axes": axes,
         "background": background,
@@ -1204,7 +1233,9 @@ def facet(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -1221,13 +1252,15 @@ def facet(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -1246,7 +1279,7 @@ def facet(
     | float
     | Literal["container"]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -1288,10 +1321,10 @@ def facet(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
         viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
         viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         spec: Central or repeated plot.
@@ -1420,7 +1453,9 @@ def surround(
         | core.CollectParams
         | core.ValuesParams
         | core.BranchParams
+        | core.PublishParams
         | core.CoverageParams
+        | core.CategoricalCoverageParams
         | core.CoordinateLookupParams
         | core.CrossParams
         | core.Displace1DParams
@@ -1437,13 +1472,15 @@ def surround(
         | core.FlattenCigarParams
         | core.FlattenSequenceParams
         | core.IdentifierParams
+        | core.JoinAggregateParams
         | core.LinearizeGenomicCoordinateParams
         | core.MeasureTextParams
         | core.TruncateTextParams
         | core.PackLegendLabelsParams
         | core.MergeFacetsParams
         | core.PileupParams
-        | core.ProjectParams
+        | core.ProjectFieldsParams
+        | core.ProjectExcludeParams
         | core.RegexExtractParams
         | core.RegexFoldParams
         | core.SampleParams
@@ -1452,7 +1489,7 @@ def surround(
         | core.WindowParams
     ]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     width: core.SizeDef
     | SizeDefKwds
     | float
@@ -1492,8 +1529,8 @@ def surround(
         templates (dict[str, Any]): Schema-defined ``templates`` property.
         theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
         title (str | Title | TitleKwds): View title.
-        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
-        visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+        transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+        visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
         width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
         zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         spec: Central or repeated plot.
@@ -1574,7 +1611,7 @@ def import_view(
     ]
     | dict[str, Any]
     | UndefinedType = Undefined,
-    visible: bool | UndefinedType = Undefined,
+    visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
     zindex: float | UndefinedType = Undefined,
 ) -> ImportedView:
     """Create an imported child view from a URL or template."""

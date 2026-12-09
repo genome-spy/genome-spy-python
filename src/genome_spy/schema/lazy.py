@@ -237,6 +237,62 @@ class LazyDataMethodMixin:
             lazy=core.LazyDataParams(type=cast(Any, "gff3"), url=url, **defined)
         )
 
+    def hic(
+        self,
+        url: str,
+        /,
+        *,
+        cacheSizeMiB: float | UndefinedType = Undefined,
+        debounce: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        normalization: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+    ) -> core.Data:
+        """Create a lazy ``hic`` data source.
+
+        Args:
+            cacheSizeMiB (float): Maximum memory retained for decoded raster tiles, in MiB. Set to zero to disable retaining tiles for later requests. __Default value:__ ``32``
+            debounce (float | ExprRef | dict[str, Any]): Debounce time for data updates, in milliseconds. Debouncing prevents excessive data updates when the user is zooming or panning around. __Default value:__ ``200``
+            normalization (str | ExprRef | dict[str, Any]): Stored normalization to apply, such as ``"KR"`` or ``"SCALE"``. The normalization must be available for the displayed chromosomes and bin size. __Default value:__ ``"NONE"`` (raw counts)
+        """
+        properties = {
+            "cacheSizeMiB": cacheSizeMiB,
+            "debounce": debounce,
+            "normalization": normalization,
+        }
+        defined: dict[str, Any] = {
+            key: value for key, value in properties.items() if value is not Undefined
+        }
+        return core.Data(
+            lazy=core.LazyDataParams(type=cast(Any, "hic"), url=url, **defined)
+        )
+
+    def higlass(
+        self,
+        url: str,
+        /,
+        *,
+        cacheSizeMiB: float | UndefinedType = Undefined,
+        debounce: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        tileset: str | UndefinedType = Undefined,
+    ) -> core.Data:
+        """Create a lazy ``higlass`` data source.
+
+        Args:
+            cacheSizeMiB (float): Maximum memory for decoded tiles cached by this source, in MiB. Set to zero to disable retaining tiles for later requests. __Default value:__ ``64``
+            debounce (float | ExprRef | dict[str, Any]): Debounce time for data updates, in milliseconds. Debouncing prevents excessive data updates when the user is zooming or panning around. __Default value:__ ``200``
+            tileset (str): HiGlass tileset UID.
+        """
+        properties = {
+            "cacheSizeMiB": cacheSizeMiB,
+            "debounce": debounce,
+            "tileset": tileset,
+        }
+        defined: dict[str, Any] = {
+            key: value for key, value in properties.items() if value is not Undefined
+        }
+        return core.Data(
+            lazy=core.LazyDataParams(type=cast(Any, "higlass"), url=url, **defined)
+        )
+
     def indexed_fasta(
         self,
         url: str | core.ExprRef | dict[str, Any] | core.UrlTemplate,

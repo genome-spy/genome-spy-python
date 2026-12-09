@@ -405,9 +405,15 @@ class SchemaAnalyzer:
                             key != "allOf"
                             and name in resolved
                             and isinstance(property_schema, dict)
-                            and property_schema.get("not") == {}
                         ):
-                            continue
+                            if property_schema.get("not") == {}:
+                                continue
+                            previous = resolved[name]
+                            if isinstance(previous, dict) and (
+                                previous.get("type") == "null"
+                                or property_schema.get("type") == "null"
+                            ):
+                                property_schema = {"anyOf": [previous, property_schema]}
                         resolved[name] = property_schema
         return resolved
 
@@ -937,7 +943,7 @@ class SchemaWrapperGenerator:
         schema_version: str = "unknown",
         transform_method_overrides: Mapping[str, TransformMethodOverride] | None = None,
     ) -> None:
-        self.rootschema = rootschema
+        self.rootschema = _expand_shared_definitions(rootschema)
         self.schema_version = schema_version
         self._transform_method_overrides = dict(transform_method_overrides or {})
 
@@ -3020,6 +3026,45 @@ def _class_name(name: str) -> str:
     return class_name
 
 
+def _expand_shared_definitions(rootschema: dict[str, Any]) -> dict[str, Any]:
+    """Restore inline schemas factored out by upstream's schema compaction."""
+    definitions = rootschema.get("definitions", {})
+    if not isinstance(definitions, dict):
+        return rootschema
+    shared = {
+        name: schema
+        for name, schema in definitions.items()
+        if re.fullmatch(r"shared-\d+", name) and isinstance(schema, dict)
+    }
+    if not shared:
+        return rootschema
+
+    expanded: dict[str, dict[str, Any]] = {}
+
+    def expand(node: Any) -> Any:
+        if isinstance(node, list):
+            return [expand(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        ref = _ref_name(node)
+        if ref is not None and ref in shared:
+            if ref not in expanded:
+                expanded[ref] = expand(shared[ref])
+            return {**expanded[ref], **{k: v for k, v in node.items() if k != "$ref"}}
+        return {key: expand(value) for key, value in node.items()}
+
+    return expand(
+        {
+            **rootschema,
+            "definitions": {
+                name: schema
+                for name, schema in definitions.items()
+                if name not in shared
+            },
+        }
+    )
+
+
 def _ref_name(schema: dict[str, Any]) -> str | None:
     ref = schema.get("$ref")
     if not isinstance(ref, str):
@@ -3106,32 +3151,21 @@ def _docstring_parameter_name(name: str) -> str:
 
 def _nested_setter_ref_name(schema: dict[str, Any]) -> str | None:
     """Return a nested-setter ref when the schema is object/null only."""
-    ref = _ref_name(schema)
-    if ref is not None:
-        return ref
-
-    refs: list[str] = []
-    saw_other_non_null = False
-    for key in ("anyOf", "oneOf"):
-        variants = schema.get(key)
-        if not isinstance(variants, list):
-            continue
-        for variant in variants:
-            if not isinstance(variant, dict):
-                saw_other_non_null = True
-                continue
-            ref = _ref_name(variant)
-            if ref is not None:
-                refs.append(ref)
-                continue
-            if variant.get("type") == "null":
-                continue
-            saw_other_non_null = True
-        break
-
-    if saw_other_non_null or len(set(refs)) != 1:
-        return None
-    return refs[0]
+    pending = [schema]
+    refs: set[str] = set()
+    while pending:
+        variant = pending.pop()
+        if not isinstance(variant, dict):
+            return None
+        ref = _ref_name(variant)
+        choices = variant.get("anyOf", variant.get("oneOf"))
+        if ref is not None:
+            refs.add(ref)
+        elif isinstance(choices, list) and choices:
+            pending.extend(choices)
+        elif variant.get("type") != "null":
+            return None
+    return next(iter(refs)) if len(refs) == 1 else None
 
 
 def _looks_like_object_schema(schema: dict[str, Any]) -> bool:

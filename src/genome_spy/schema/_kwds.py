@@ -70,6 +70,7 @@ if TYPE_CHECKING:
         PositionExprDef,
         PositionFieldDef,
         RangeConfig,
+        RasterDimensionDef,
         RectConfig,
         RuleConfig,
         RulerConfig,
@@ -82,6 +83,7 @@ if TYPE_CHECKING:
         SchemeParams,
         SecondaryOffsetDef,
         SelectionDomainRef,
+        SemanticZoomFractions,
         Step,
         StringDatumDef,
         StringFieldDef,
@@ -145,6 +147,7 @@ class AxisKwds(TypedDict, total=False):
     tickCount: float | ExprRef | dict[str, Any]
     tickDash: Sequence[float]
     tickDashOffset: float
+    tickEndpoints: bool | Literal["only"]
     tickMinStep: float
     tickSize: float
     tickWidth: float
@@ -230,6 +233,7 @@ class AxisConfigKwds(TypedDict, total=False):
     tickCount: float | ExprRef | dict[str, Any]
     tickDash: Sequence[float]
     tickDashOffset: float
+    tickEndpoints: bool | Literal["only"]
     tickMinStep: float
     tickSize: float
     tickWidth: float
@@ -349,7 +353,6 @@ class EncodingKwds(TypedDict, total=False):
         | ValueDefWithConditionNumberType
         | MarkPropExprDef
     )
-    facetIndex: FieldDefWithoutScale | dict[str, Any]
     fill: (
         FieldOrDatumDefWithConditionMarkPropFieldDefTypeStringNull
         | dict[str, Any]
@@ -447,6 +450,7 @@ class EncodingKwds(TypedDict, total=False):
     y: (
         PositionFieldDef
         | dict[str, Any]
+        | RasterDimensionDef
         | ChromPosDef
         | PositionDatumDef
         | PositionExprDef
@@ -541,6 +545,7 @@ class GenomeAxisKwds(TypedDict, total=False):
     tickCount: float | ExprRef | dict[str, Any]
     tickDash: Sequence[float]
     tickDashOffset: float
+    tickEndpoints: bool | Literal["only"]
     tickMinStep: float
     tickSize: float
     tickWidth: float
@@ -583,6 +588,7 @@ class GenomeSpyConfigKwds(TypedDict, total=False):
     mark: MarkConfig | MarkConfigKwds
     point: PointConfig | PointConfigKwds
     range: RangeConfig | RangeConfigKwds
+    raster: dict[str, Any]
     rect: RectConfig | RectConfigKwds
     rule: RuleConfig | RuleConfigKwds
     scale: ScaleConfig | ScaleConfigKwds
@@ -629,6 +635,8 @@ class LegendKwds(TypedDict, total=False):
     symbolType: str
     tickCount: float
     title: str | None
+    titleAlign: Align_T
+    titleAnchor: TitleAnchor_T
     titleOrient: LegendTitleOrient_T
     values: Sequence[str | float | bool]
 
@@ -678,6 +686,8 @@ class LegendConfigKwds(TypedDict, total=False):
     symbolType: str
     tickCount: float
     title: str | None
+    titleAlign: Align_T
+    titleAnchor: TitleAnchor_T
     titleColor: str | ExprRef | dict[str, Any]
     titleFont: str
     titleFontSize: float
@@ -804,10 +814,11 @@ class PointConfigKwds(TypedDict, total=False):
     opacity: float | ExprRef | dict[str, Any]
     sampleFacetPadding: float
     semanticScore: float | ExprRef | dict[str, Any]
-    semanticZoomFraction: float | ExprRef | dict[str, Any]
+    semanticZoomFraction: float | ExprRef | dict[str, Any] | SemanticZoomFractions
     shape: str | ExprRef | dict[str, Any]
     size: float | ExprRef | dict[str, Any]
     stroke: str | ExprRef | dict[str, Any]
+    strokeAlign: StrokeAlign_T | ExprRef | dict[str, Any]
     strokeOpacity: float | ExprRef | dict[str, Any]
     strokeWidth: float | ExprRef | dict[str, Any]
     style: str | Sequence[str]
@@ -938,6 +949,7 @@ class RulerConfigKwds(TypedDict, total=False):
     on: RulerEventType_T | RulerEventConfig | RulerEventConfigKwds | str
     snap: RulerSnap_T
     source: RulerSource_T
+    touchDrag: bool | ExprRef | dict[str, Any]
 
 
 class RulerEventConfigKwds(TypedDict, total=False):
@@ -1001,13 +1013,18 @@ class ScaleKwds(TypedDict, total=False):
     name: str
     nice: bool | float | dict[str, Any]
     numberingOffset: float
-    padding: float
-    paddingInner: float
-    paddingOuter: float
-    range: Sequence[float | str | ExprRef | dict[str, Any]] | str
+    padding: float | ExprRef | dict[str, Any]
+    paddingInner: float | ExprRef | dict[str, Any]
+    paddingOuter: float | ExprRef | dict[str, Any]
+    range: (
+        Sequence[float | str | ExprRef | dict[str, Any]]
+        | str
+        | ExprRef
+        | dict[str, Any]
+    )
     reverse: bool
     round: bool
-    scheme: str | SchemeParams | SchemeParamsKwds
+    scheme: str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]
     type: ScaleType_T
     viewport: Sequence[float] | None
     zero: bool
@@ -1057,15 +1074,20 @@ class ScaleConfigKwds(TypedDict, total=False):
     numberingOffset: float
     ordinal: dict[str, Any]
     ordinalColorScheme: str | SchemeParams | SchemeParamsKwds
-    padding: float
-    paddingInner: float
-    paddingOuter: float
+    padding: float | ExprRef | dict[str, Any]
+    paddingInner: float | ExprRef | dict[str, Any]
+    paddingOuter: float | ExprRef | dict[str, Any]
     quantitative: dict[str, Any]
     quantitativeColorScheme: str | SchemeParams | SchemeParamsKwds
-    range: Sequence[float | str | ExprRef | dict[str, Any]] | str
+    range: (
+        Sequence[float | str | ExprRef | dict[str, Any]]
+        | str
+        | ExprRef
+        | dict[str, Any]
+    )
     reverse: bool
     round: bool
-    scheme: str | SchemeParams | SchemeParamsKwds
+    scheme: str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]
     type: ScaleType_T
     viewport: Sequence[float] | None
     zero: bool
@@ -1084,7 +1106,7 @@ class SchemeParamsKwds(TypedDict, total=False):
 
     count: float
     extent: Sequence[float]
-    name: str
+    name: str | ExprRef | dict[str, Any]
 
 
 class SeparatorPropsKwds(TypedDict, total=False):
@@ -1159,6 +1181,8 @@ class TextConfigKwds(TypedDict, total=False):
     cursor: str | ExprRef | dict[str, Any]
     dx: float
     dy: float
+    fill: str | ExprRef | dict[str, Any]
+    fillOpacity: float | ExprRef | dict[str, Any]
     fitToBand: bool | ExprRef | dict[str, Any]
     flushX: bool | ExprRef | dict[str, Any]
     flushY: bool | ExprRef | dict[str, Any]

@@ -100,6 +100,47 @@ def test_parse_expression_catalog_rejects_unparsed_custom_signatures() -> None:
         parse_expression_catalog(malformed_docs, VEGA_EXPRESSION_DOCS)
 
 
+def test_parse_expression_catalog_recognizes_question_mark_optional_parameter() -> None:
+    docs = GENOME_SPY_EXPRESSION_DOCS.replace("<i>key</i>", "<i>key?</i>")
+    catalog = parse_expression_catalog(docs, VEGA_EXPRESSION_DOCS)
+
+    function = next(item for item in catalog.functions if item.name == "mapHasKey")
+    parameter = function.parameters[-1]
+    assert parameter.name == "key"
+    assert parameter.optional
+
+
+def test_compacted_schema_preserves_nested_channel_setter() -> None:
+    schema = {
+        "definitions": {
+            "Scale": {"type": "object", "properties": {"zero": {"type": "boolean"}}},
+            "shared-1": {"anyOf": [{"$ref": "#/definitions/Scale"}, {"type": "null"}]},
+            "shared-2": {
+                "anyOf": [{"$ref": "#/definitions/shared-1"}, {"type": "null"}]
+            },
+            "Encoding": {
+                "properties": {
+                    "x": {
+                        "anyOf": [
+                            {
+                                "properties": {
+                                    "scale": {"$ref": "#/definitions/shared-2"}
+                                }
+                            },
+                            {"properties": {"scale": {"type": "null"}}},
+                        ]
+                    }
+                }
+            },
+        }
+    }
+    generator = SchemaWrapperGenerator(schema)
+
+    assert generator.channel_nested_setters("x") == (("scale", "Scale", "ScaleKwds"),)
+    assert "Shared1" not in generator.generate_core_module().exports
+    assert "shared-1" in schema["definitions"]
+
+
 def test_schema_wrapper_generator_summarizes_definitions() -> None:
     schema = {
         "definitions": {

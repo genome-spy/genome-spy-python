@@ -52,7 +52,6 @@ shorthand such as `"score:Q"` for simple cases.
    Direction
    Dx
    Dy
-   FacetIndex
    Fill
    FillOpacity
    Key
@@ -170,6 +169,8 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    BranchParams
    BrushConfig
    BuiltInThemeName
+   CategoricalCoverageParams
+   CategoryProjectionTarget
    CategorySelectionChannel
    CategorySelectionParameterColor
    CategorySelectionParameterFill
@@ -276,6 +277,8 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    GradientIntervalSelectionParameterStroke
    HConcatSpec
    HandledTooltip
+   HiGlassData
+   HicData
    IdentifierParams
    ImportSpec
    IndexDendrogramParams
@@ -289,6 +292,7 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    InlineLocusAssembly
    InteractionEventType
    IntervalSelectionParameter
+   JoinAggregateParams
    JsonDataFormat
    KeyDef
    LayerSpec
@@ -307,6 +311,7 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    LinearizeGenomicCoordinateParams
    LinkConfig
    LinkProps
+   LookupAxisGenomeInput
    LookupParams
    LookupSelfInput
    MarkConfig
@@ -359,8 +364,13 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    PositionalChannel
    PositionalIntervalSelectionParameter
    PrimaryPositionalChannel
+   ProjectExcludeParams
+   ProjectFieldsParams
    ProjectParams
+   PublishParams
    RangeConfig
+   RasterDimensionDef
+   RasterProps
    RecordSelectionParameter
    RectConfig
    RectProps
@@ -401,12 +411,14 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    SecondaryPositionalChannel
    SelectionDomainRef
    SelectionExtent
+   SelectionFieldTarget
    SelectionFilterParams
    SelectionInitIntervalMapping
    SelectionParameter
    SelectionPredicateDefinition
    SelectionPredicateOperand
    SelectionUnionTest
+   SemanticZoomFractions
    SeparatorProps
    SequenceGenerator
    SequenceParams
@@ -471,6 +483,7 @@ Schema-backed configuration objects accepted by charts, channels, and helpers.
    ViewBackground
    ViewConfig
    ViewOpacityDef
+   ViewProjection
    ViewSpec
    ViewportDomainRef
    ViewportSizeDef

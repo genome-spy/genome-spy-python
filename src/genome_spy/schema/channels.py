@@ -26,6 +26,8 @@ from genome_spy.schema._typing import (
     ScaleInterpolate_T,
     ScaleType_T,
     SortOrder_T,
+    TitleAnchor_T,
+    TypeForShape_T,
     Type_T,
 )
 from genome_spy.schema.core import (
@@ -110,7 +112,7 @@ class Angle(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -305,6 +307,8 @@ class Angle(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Angle:
@@ -335,8 +339,10 @@ class Angle(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -367,6 +373,8 @@ class Angle(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -419,15 +427,22 @@ class Angle(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -454,13 +469,13 @@ class Angle(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -550,7 +565,7 @@ class Color(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (str | None | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -745,6 +760,8 @@ class Color(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Color:
@@ -775,8 +792,10 @@ class Color(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -807,6 +826,8 @@ class Color(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -859,15 +880,22 @@ class Color(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -894,13 +922,13 @@ class Color(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -1132,15 +1160,22 @@ class Direction(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -1167,13 +1202,13 @@ class Direction(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -1263,7 +1298,7 @@ class Dx(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -1458,6 +1493,8 @@ class Dx(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Dx:
@@ -1488,8 +1525,10 @@ class Dx(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -1520,6 +1559,8 @@ class Dx(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -1572,15 +1613,22 @@ class Dx(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -1607,13 +1655,13 @@ class Dx(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -1703,7 +1751,7 @@ class Dy(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -1898,6 +1946,8 @@ class Dy(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Dy:
@@ -1928,8 +1978,10 @@ class Dy(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -1960,6 +2012,8 @@ class Dy(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -2012,15 +2066,22 @@ class Dy(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -2047,13 +2108,13 @@ class Dy(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -2092,81 +2153,6 @@ class Dy(Channel):
         }
         defined = {key: item for key, item in defined.items() if item is not Undefined}
         return self._with_nested("scale", value, **defined)
-
-
-class FacetIndex(Channel):
-    """Generated wrapper for the ``facetIndex`` encoding channel."""
-
-    def __init__(
-        self,
-        value: Channel | SchemaBase | str | dict[str, Any] | UndefinedType = _MISSING,
-        /,
-        *,
-        description: str | UndefinedType = _MISSING,
-        field: str | UndefinedType = _MISSING,
-        title: str | None | UndefinedType = _MISSING,
-    ) -> None:
-        """Create a ``facetIndex`` encoding channel.
-
-        Args:
-            description (str): A description of the encoded field. Can be used for documentation and to explain the meaning of the channel mapping.
-            field (str): __Required.__ A string defining the name of the field from which to pull a data value. __See also:__ ``field`` documentation. __Notes:__ 1) Dots (``.``) and brackets (``[`` and ``]``) can be used to access nested objects (e.g., ``"field": "foo.bar"`` and ``"field": "foo['bar']"``). If field names contain dots or brackets but are not nested, you can use ``\\`` to escape dots and brackets (e.g., ``"a\\.b"`` and ``"a\\[0\\]"``). See more details about escaping in the Vega-Lite field documentation.
-            title (str | None): A title for the field. If ``null``, the title will be removed.
-        """
-        properties = {
-            "description": description,
-            "field": field,
-            "title": title,
-        }
-        defined = {
-            key: item for key, item in properties.items() if item is not _MISSING
-        }
-        wrapped = channel(value, encoding_name="facetIndex", **defined)
-        super().__init__(wrapped.definition, encoding_name="facetIndex")
-
-    def description(
-        self,
-        value: str,
-    ) -> FacetIndex:
-        """Return a channel with ``description`` updated."""
-        return self._with_property("description", value)
-
-    def field(
-        self,
-        value: str,
-    ) -> FacetIndex:
-        """Return a channel with ``field`` updated."""
-        return self._with_property("field", value)
-
-    def title(
-        self,
-        value: str | None,
-    ) -> FacetIndex:
-        """Return a channel with ``title`` updated."""
-        return self._with_property("title", value)
-
-    def sort(
-        self,
-        value: CompareParams
-        | CompareParamsKwds
-        | str
-        | list[str]
-        | None
-        | object = _MISSING,
-        /,
-        *,
-        field: Sequence[Field_T] | Field_T | UndefinedType = Undefined,
-        order: Sequence[SortOrder_T] | SortOrder_T | UndefinedType = Undefined,
-    ) -> FacetIndex:
-        """Return a channel with a ``sort`` configuration."""
-        properties = {
-            "field": field,
-            "order": order,
-        }
-        defined = {
-            key: item for key, item in properties.items() if item is not Undefined
-        }
-        return self._with_sort(value, defined)
 
 
 class Fill(Channel):
@@ -2218,7 +2204,7 @@ class Fill(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (str | None | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -2413,6 +2399,8 @@ class Fill(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Fill:
@@ -2443,8 +2431,10 @@ class Fill(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -2475,6 +2465,8 @@ class Fill(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -2527,15 +2519,22 @@ class Fill(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -2562,13 +2561,13 @@ class Fill(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -2658,7 +2657,7 @@ class FillOpacity(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -2853,6 +2852,8 @@ class FillOpacity(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> FillOpacity:
@@ -2883,8 +2884,10 @@ class FillOpacity(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -2915,6 +2918,8 @@ class FillOpacity(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -2967,15 +2972,22 @@ class FillOpacity(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -3002,13 +3014,13 @@ class FillOpacity(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -3173,7 +3185,7 @@ class Opacity(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -3368,6 +3380,8 @@ class Opacity(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Opacity:
@@ -3398,8 +3412,10 @@ class Opacity(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -3430,6 +3446,8 @@ class Opacity(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -3482,15 +3500,22 @@ class Opacity(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -3517,13 +3542,13 @@ class Opacity(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -3879,7 +3904,7 @@ class Shape(Channel):
         format: str | UndefinedType = _MISSING,
         resolutionChannel: ChannelWithScale_T | UndefinedType = _MISSING,
         title: str | None | UndefinedType = _MISSING,
-        type: Type_T | UndefinedType = _MISSING,
+        type: TypeForShape_T | UndefinedType = _MISSING,
         legend: Legend | LegendKwds | None | UndefinedType = _MISSING,
         scale: Scale | ScaleKwds | None | UndefinedType = _MISSING,
     ) -> None:
@@ -3898,7 +3923,7 @@ class Shape(Channel):
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
             scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
             title (str | None): A title for the field. If ``null``, the title will be removed.
-            type (Type_T): Schema-defined ``type`` property.
+            type (TypeForShape_T): Schema-defined ``type`` property.
             value (str | None | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
         """
         properties = {
@@ -4007,7 +4032,7 @@ class Shape(Channel):
 
     def type(
         self,
-        value: Type_T,
+        value: TypeForShape_T,
     ) -> Shape:
         """Return a channel with ``type`` updated."""
         return self._with_property("type", value)
@@ -4091,6 +4116,8 @@ class Shape(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Shape:
@@ -4121,8 +4148,10 @@ class Shape(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -4153,6 +4182,8 @@ class Shape(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -4205,15 +4236,22 @@ class Shape(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -4240,13 +4278,13 @@ class Shape(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -4336,7 +4374,7 @@ class Size(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -4531,6 +4569,8 @@ class Size(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Size:
@@ -4561,8 +4601,10 @@ class Size(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -4593,6 +4635,8 @@ class Size(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -4645,15 +4689,22 @@ class Size(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -4680,13 +4731,13 @@ class Size(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -4776,7 +4827,7 @@ class Stroke(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (str | None | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -4971,6 +5022,8 @@ class Stroke(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> Stroke:
@@ -5001,8 +5054,10 @@ class Stroke(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -5033,6 +5088,8 @@ class Stroke(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -5085,15 +5142,22 @@ class Stroke(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -5120,13 +5184,13 @@ class Stroke(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -5216,7 +5280,7 @@ class StrokeOpacity(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -5411,6 +5475,8 @@ class StrokeOpacity(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> StrokeOpacity:
@@ -5441,8 +5507,10 @@ class StrokeOpacity(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -5473,6 +5541,8 @@ class StrokeOpacity(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -5525,15 +5595,22 @@ class StrokeOpacity(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -5560,13 +5637,13 @@ class StrokeOpacity(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -5656,7 +5733,7 @@ class StrokeWidth(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -5851,6 +5928,8 @@ class StrokeWidth(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> StrokeWidth:
@@ -5881,8 +5960,10 @@ class StrokeWidth(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -5913,6 +5994,8 @@ class StrokeWidth(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -5965,15 +6048,22 @@ class StrokeWidth(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -6000,13 +6090,13 @@ class StrokeWidth(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -6248,15 +6338,22 @@ class Text(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -6283,13 +6380,13 @@ class Text(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -6531,15 +6628,22 @@ class Tooltip(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -6566,13 +6670,13 @@ class Tooltip(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -6701,6 +6805,7 @@ class X(Channel):
         chrom: FieldName_T | UndefinedType = _MISSING,
         datum: Scalar_T | ExprRef | dict[str, Any] | UndefinedType = _MISSING,
         description: str | UndefinedType = _MISSING,
+        dimension: str | UndefinedType = _MISSING,
         domainInert: bool | UndefinedType = _MISSING,
         expr: str | UndefinedType = _MISSING,
         field: str | UndefinedType = _MISSING,
@@ -6721,13 +6826,14 @@ class X(Channel):
             chrom (FieldName_T): The field having the chromosome or contig.
             datum (Scalar_T | ExprRef | dict[str, Any]): A constant value in data domain.
             description (str): A description of the encoded value. Can be used for documentation and to explain the meaning of the channel mapping.
+            dimension (str): Schema-defined ``dimension`` property.
             domainInert (bool): Whether the field or evaluated expr should be excluded from the scale's domain. Prefer the view-level ``domainInert`` when an entire subtree should be excluded. **Default value:** ``false``
             expr (str): An expression. Properties of the data can be accessed through the ``datum`` object.
             field (str): __Required.__ A string defining the name of the field from which to pull a data value. __See also:__ ``field`` documentation. __Notes:__ 1) Dots (``.``) and brackets (``[`` and ``]``) can be used to access nested objects (e.g., ``"field": "foo.bar"`` and ``"field": "foo['bar']"``). If field names contain dots or brackets but are not nested, you can use ``\\`` to escape dots and brackets (e.g., ``"a\\.b"`` and ``"a\\[0\\]"``). See more details about escaping in the Vega-Lite field documentation.
             offset (float): An offset or offsets that allow for adjusting the numbering base. The offset is subtracted from the positions. GenomeSpy uses internally zero-based indexing with half-open intervals. UCSC-based formats (BED, etc.) generally use this scheme. However, for example, VCF files use one-based indexing and must be adjusted by setting the offset to ``1``. **Default:** ``0``
             pos (FieldName_T): The field having an intra-chromosomal position.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -6738,6 +6844,7 @@ class X(Channel):
             "chrom": chrom,
             "datum": datum,
             "description": description,
+            "dimension": dimension,
             "domainInert": domainInert,
             "expr": expr,
             "field": field,
@@ -6789,6 +6896,13 @@ class X(Channel):
     ) -> X:
         """Return a channel with ``description`` updated."""
         return self._with_property("description", value)
+
+    def dimension(
+        self,
+        value: str,
+    ) -> X:
+        """Return a channel with ``dimension`` updated."""
+        return self._with_property("dimension", value)
 
     def domainInert(
         self,
@@ -6958,6 +7072,7 @@ class X(Channel):
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -7025,7 +7140,7 @@ class X(Channel):
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -7042,6 +7157,7 @@ class X(Channel):
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -7124,6 +7240,7 @@ class X(Channel):
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -7189,15 +7306,22 @@ class X(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -7224,13 +7348,13 @@ class X(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -7531,6 +7655,7 @@ class X2(Channel):
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -7598,7 +7723,7 @@ class X2(Channel):
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -7615,6 +7740,7 @@ class X2(Channel):
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -7697,6 +7823,7 @@ class X2(Channel):
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -7762,15 +7889,22 @@ class X2(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -7797,13 +7931,13 @@ class X2(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -8026,7 +8160,7 @@ class XOffset(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -8221,6 +8355,8 @@ class XOffset(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> XOffset:
@@ -8251,8 +8387,10 @@ class XOffset(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -8283,6 +8421,8 @@ class XOffset(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -8335,15 +8475,22 @@ class XOffset(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -8370,13 +8517,13 @@ class XOffset(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -8429,6 +8576,7 @@ class Y(Channel):
         chrom: FieldName_T | UndefinedType = _MISSING,
         datum: Scalar_T | ExprRef | dict[str, Any] | UndefinedType = _MISSING,
         description: str | UndefinedType = _MISSING,
+        dimension: str | UndefinedType = _MISSING,
         domainInert: bool | UndefinedType = _MISSING,
         expr: str | UndefinedType = _MISSING,
         field: str | UndefinedType = _MISSING,
@@ -8448,13 +8596,14 @@ class Y(Channel):
             chrom (FieldName_T): The field having the chromosome or contig.
             datum (Scalar_T | ExprRef | dict[str, Any]): A constant value in data domain.
             description (str): A description of the encoded value. Can be used for documentation and to explain the meaning of the channel mapping.
+            dimension (str): Schema-defined ``dimension`` property.
             domainInert (bool): Whether the field or evaluated expr should be excluded from the scale's domain. Prefer the view-level ``domainInert`` when an entire subtree should be excluded. **Default value:** ``false``
             expr (str): An expression. Properties of the data can be accessed through the ``datum`` object.
             field (str): __Required.__ A string defining the name of the field from which to pull a data value. __See also:__ ``field`` documentation. __Notes:__ 1) Dots (``.``) and brackets (``[`` and ``]``) can be used to access nested objects (e.g., ``"field": "foo.bar"`` and ``"field": "foo['bar']"``). If field names contain dots or brackets but are not nested, you can use ``\\`` to escape dots and brackets (e.g., ``"a\\.b"`` and ``"a\\[0\\]"``). See more details about escaping in the Vega-Lite field documentation.
             offset (float): An offset or offsets that allow for adjusting the numbering base. The offset is subtracted from the positions. GenomeSpy uses internally zero-based indexing with half-open intervals. UCSC-based formats (BED, etc.) generally use this scheme. However, for example, VCF files use one-based indexing and must be adjusted by setting the offset to ``1``. **Default:** ``0``
             pos (FieldName_T): The field having an intra-chromosomal position.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -8464,6 +8613,7 @@ class Y(Channel):
             "chrom": chrom,
             "datum": datum,
             "description": description,
+            "dimension": dimension,
             "domainInert": domainInert,
             "expr": expr,
             "field": field,
@@ -8508,6 +8658,13 @@ class Y(Channel):
     ) -> Y:
         """Return a channel with ``description`` updated."""
         return self._with_property("description", value)
+
+    def dimension(
+        self,
+        value: str,
+    ) -> Y:
+        """Return a channel with ``dimension`` updated."""
+        return self._with_property("dimension", value)
 
     def domainInert(
         self,
@@ -8677,6 +8834,7 @@ class Y(Channel):
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -8744,7 +8902,7 @@ class Y(Channel):
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -8761,6 +8919,7 @@ class Y(Channel):
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -8843,6 +9002,7 @@ class Y(Channel):
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -8908,15 +9068,22 @@ class Y(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -8943,13 +9110,13 @@ class Y(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -9250,6 +9417,7 @@ class Y2(Channel):
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -9317,7 +9485,7 @@ class Y2(Channel):
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -9334,6 +9502,7 @@ class Y2(Channel):
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -9416,6 +9585,7 @@ class Y2(Channel):
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -9481,15 +9651,22 @@ class Y2(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -9516,13 +9693,13 @@ class Y2(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -9745,7 +9922,7 @@ class YOffset(Channel):
             format (str): When used with the default ``"number"`` format type, the text formatting pattern for labels of guides (axes, legends, headers) and text marks. - If the format type is ``"number"`` (e.g., for quantitative fields), this is D3's number format pattern. See the Vega-Lite format documentation for more examples.
             legend (Legend | LegendKwds | None): Legend properties for the encoding channel. If ``null``, the legend for the channel is removed. If an object is provided, a legend is created even when legends are disabled by default in the config. __Default value:__ If undefined, configured legend defaults are applied.
             resolutionChannel (ChannelWithScale_T): An alternative channel for scale resolution. This is mainly for internal use and allows using ``color`` channel to resolve ``fill`` and ``stroke`` channels under certain circumstances.
-            scale (Scale | ScaleKwds | None): An object defining properties of the channel's scale, which is the function that transforms values in the data domain (numbers, dates, strings, etc) to visual values (pixels, colors, sizes) of the encoding channels. If ``null``, the scale will be disabled and the data value will be directly encoded. __Default value:__ If undefined, default scale properties are applied. __See also:__ ``scale`` documentation.
+            scale (Scale | ScaleKwds | None): Schema-defined ``scale`` property.
             title (str | None): A title for the field. If ``null``, the title will be removed.
             type (Type_T): Schema-defined ``type`` property.
             value (float | ExprRef | dict[str, Any]): A constant value in visual domain (e.g., ``"red"`` / ``"#0099ff"``, values between ``0`` to ``1`` for opacity).
@@ -9940,6 +10117,8 @@ class YOffset(Channel):
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleOrient: LegendTitleOrient_T | UndefinedType = Undefined,
         values: Sequence[str | float | bool] | UndefinedType = Undefined,
     ) -> YOffset:
@@ -9970,8 +10149,10 @@ class YOffset(Channel):
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleOrient (LegendTitleOrient_T): The side of the legend on which to place the title.
             values (Sequence[str | float | bool]): Explicit values to show in the legend. For discrete symbol legends, the values define an ordered subset of entries. For quantitative symbol and gradient legends, the values define the shown representative values or ticks.
         """
@@ -10002,6 +10183,8 @@ class YOffset(Channel):
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleOrient": titleOrient,
             "values": values,
         }
@@ -10054,15 +10237,22 @@ class YOffset(Channel):
         name: str | UndefinedType = Undefined,
         nice: bool | float | dict[str, Any] | UndefinedType = Undefined,
         numberingOffset: float | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -10089,13 +10279,13 @@ class YOffset(Channel):
             name (str): The name of the scale. Names are optional but allow the scales to be referenced and found with the API.
             nice (bool | float | dict[str, Any]): Extending the domain so that it starts and ends on nice round values. This method typically modifies the scale’s domain, and may only extend the bounds to the nearest round value. Nicing is useful if the domain is computed from data and may be irregular. For example, for a domain of [0.201479…, 0.996679…], a nice domain might be [0.2, 1.0]. For quantitative scales such as linear, ``nice`` can be either a boolean flag or a number. If ``nice`` is a number, it will represent a desired tick count. This allows greater control over the step size used to extend the bounds, guaranteeing that the returned ticks will exactly cover the domain. __Default value:__ ``true`` for unbinned quantitative fields; ``false`` otherwise.
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -10142,7 +10332,6 @@ __all__ = [
     "Direction",
     "Dx",
     "Dy",
-    "FacetIndex",
     "Fill",
     "FillOpacity",
     "Key",

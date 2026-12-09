@@ -57,6 +57,13 @@ def test_generated_expr_namespace_covers_upstream_functions() -> None:
     assert str(gs.expr.zoomLevel("x")) == "zoomLevel('x')"
 
 
+def test_generated_bed_color_accepts_omitted_fallback() -> None:
+    assert gs.expr.bedColor(gs.datum.itemRgb).to_dict() == "bedColor(datum.itemRgb)"
+    assert gs.expr.bedColor(gs.datum.itemRgb, "gray").to_dict() == (
+        "bedColor(datum.itemRgb,'gray')"
+    )
+
+
 def test_expression_values_serialize_as_javascript_literals() -> None:
     assert str(gs.expr.center([True, None, gs.datum.score])) == (
         "center([true,null,datum.score])"

@@ -462,10 +462,18 @@ class expr(core.ExprRef, metaclass=_ExprMeta):
 
     @classmethod
     def bandstep(
-        cls, channel: IntoExpression, extent_: IntoExpression, /
+        cls,
+        channel: IntoExpression,
+        extent: IntoExpression | UndefinedType = Undefined,
+        /,
     ) -> Expression:
         """Build a GenomeSpy ``bandstep`` expression."""
-        return _function_expression("bandstep", channel, extent_)
+        arguments = [channel, extent]
+        while arguments and arguments[-1] is Undefined:
+            arguments.pop()
+        if any(argument is Undefined for argument in arguments):
+            raise ValueError("bandstep optional arguments cannot contain gaps")
+        return _function_expression("bandstep", *arguments)
 
     @classmethod
     def zoomLevel(
@@ -508,6 +516,37 @@ class expr(core.ExprRef, metaclass=_ExprMeta):
     ) -> Expression:
         """Build a GenomeSpy ``selectionBounds`` expression."""
         return _function_expression("selectionBounds", selection, component)
+
+    @classmethod
+    def bedColor(
+        cls,
+        value: IntoExpression,
+        fallback: IntoExpression | UndefinedType = Undefined,
+        /,
+    ) -> Expression:
+        """Build a GenomeSpy ``bedColor`` expression."""
+        arguments = [value, fallback]
+        while arguments and arguments[-1] is Undefined:
+            arguments.pop()
+        if any(argument is Undefined for argument in arguments):
+            raise ValueError("bedColor optional arguments cannot contain gaps")
+        return _function_expression("bedColor", *arguments)
+
+    @classmethod
+    def formatUnit(
+        cls,
+        value: IntoExpression,
+        unit: IntoExpression,
+        digits: IntoExpression | UndefinedType = Undefined,
+        /,
+    ) -> Expression:
+        """Build a GenomeSpy ``formatUnit`` expression."""
+        arguments = [value, unit, digits]
+        while arguments and arguments[-1] is Undefined:
+            arguments.pop()
+        if any(argument is Undefined for argument in arguments):
+            raise ValueError("formatUnit optional arguments cannot contain gaps")
+        return _function_expression("formatUnit", *arguments)
 
     @classmethod
     def tickStep(

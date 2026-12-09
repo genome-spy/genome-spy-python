@@ -198,7 +198,7 @@ class MarkMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -252,6 +252,77 @@ class MarkMethodMixin:
         }
         return self._with_mark("rect", **defined)  # type: ignore[attr-defined, no-any-return]
 
+    def mark_raster(
+        self,
+        *,
+        buildIndex: bool | UndefinedType = Undefined,
+        clamp: bool | Literal["x"] | Literal["y"] | UndefinedType = Undefined,
+        clip: bool
+        | Literal["x"]
+        | Literal["y"]
+        | Literal["never"]
+        | UndefinedType = Undefined,
+        color: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        cullByVisibleRange: bool
+        | Literal["x"]
+        | Literal["y"]
+        | UndefinedType = Undefined,
+        cursor: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        opacity: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        style: str | Sequence[str] | UndefinedType = Undefined,
+        tooltip: core.HandledTooltip
+        | HandledTooltipKwds
+        | None
+        | Literal[False]
+        | UndefinedType = Undefined,
+        x: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        x2Offset: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        xOffset: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        y: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        y2Offset: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        yOffset: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+    ) -> Self:
+        """Set the chart mark to ``raster``.
+
+        Args:
+            buildIndex (bool): Whether the x channel should build an index for efficient subset rendering. If omitted, GenomeSpy enables indexing automatically for positional x encodings.
+            clamp (bool | Literal['x'] | Literal['y']): Clamps projected anchors or range endpoints to the view before constructing mark geometry. ``true`` clamps both axes; ``"x"`` or ``"y"`` selects one axis. Position offsets are included. For rectangles, clamping keeps outlines around the visible part of a group during zooming. With ``clip: false``, full strokes remain visible at the boundary; symbols, arrowheads, and text glyphs can extend beyond it. Rectangles and explicit text ranges collapsed on a clamped axis are hidden. Rules and ticks intersect the selected bounds without changing direction; excluded or collapsed segments are hidden. Zero-length rules are hidden even when ``clamp`` is false. Links and arrows with coincident endpoints are hidden. Shared scales and their inversion are unchanged. __Default value:__ ``false``
+            clip (bool | Literal['x'] | Literal['y'] | Literal['never']): Controls whether the mark is clipped to the UnitView's rectangle. The values ``"x"`` and ``"y"`` clip only in the corresponding screen-space direction. Inherited clipping from parent containers still applies unless ``"never"`` is used. __Default value:__ ``true`` when either positional scale is zoomable; otherwise ``false``
+            color (str | ExprRef | dict[str, Any]): Color of the mark. Affects either ``fill`` or ``stroke``, depending on the ``filled`` property.
+            cullByVisibleRange (bool | Literal['x'] | Literal['y']): Hide point-like mark instances whose anchor falls outside the inherited visible range in the given screen-space direction.
+            cursor (str | ExprRef | dict[str, Any]): Mouse cursor shown while the pointer is over the mark. Mark cursor takes precedence over enclosing view cursors. __Default value:__ browser default
+            opacity (float | ExprRef | dict[str, Any]): Opacity of the mark. Affects ``fillOpacity`` or ``strokeOpacity``, depending on the ``filled`` property.
+            style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
+            x (float | ExprRef | dict[str, Any]): Position on the x axis.
+            x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
+            xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
+            y (float | ExprRef | dict[str, Any]): Position on the y axis.
+            y2Offset (float | ExprRef | dict[str, Any]): Offset of the ``y2`` coordinate in logical pixels. When ``y2`` is implicit, it inherits ``yOffset`` unless this property is specified. **Default value:** inherited from ``yOffset`` for an implicit ``y2``, otherwise ``0``
+            yOffset (float | ExprRef | dict[str, Any]): Offset of the ``y`` coordinate in logical pixels. **Default value:** ``0``
+        """
+        properties = {
+            "buildIndex": buildIndex,
+            "clamp": clamp,
+            "clip": clip,
+            "color": color,
+            "cullByVisibleRange": cullByVisibleRange,
+            "cursor": cursor,
+            "opacity": opacity,
+            "style": style,
+            "tooltip": tooltip,
+            "x": x,
+            "x2Offset": x2Offset,
+            "xOffset": xOffset,
+            "y": y,
+            "y2Offset": y2Offset,
+            "yOffset": yOffset,
+        }
+        defined = {
+            key: value for key, value in properties.items() if value is not Undefined
+        }
+        return self._with_mark("raster", **defined)  # type: ignore[attr-defined, no-any-return]
+
     def mark_point(
         self,
         *,
@@ -293,10 +364,15 @@ class MarkMethodMixin:
         semanticZoomFraction: float
         | core.ExprRef
         | dict[str, Any]
+        | core.SemanticZoomFractions
         | UndefinedType = Undefined,
         shape: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         size: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         stroke: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        strokeAlign: StrokeAlign_T
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         strokeOpacity: float
         | core.ExprRef
         | dict[str, Any]
@@ -332,19 +408,20 @@ class MarkMethodMixin:
             fillOpacity (float | ExprRef | dict[str, Any]): The fill opacity. Value between ``0`` and ``1``.
             filled (bool): Whether the ``color`` represents the ``fill`` color (``true``) or the ``stroke`` color (``false``).
             geometricZoomBound (float): Enables geometric zooming. The value is the base two logarithmic zoom level where the maximum point size is reached. **Default value:** ``0``
-            inwardStroke (bool | ExprRef | dict[str, Any]): Should the stroke only grow inwards, e.g, the diameter/outline is not affected by the stroke width. Thus, a point that has a zero size has no visible stroke. This allows strokes to be used with geometric zoom, etc. **Default value:** ``false``
+            inwardStroke (bool | ExprRef | dict[str, Any]): The legacy value ``true`` maps to inside and ``false`` maps to center. An explicit or configured ``strokeAlign`` takes precedence.
             minPickingSize (float | ExprRef | dict[str, Any]): The minimum picking size invisibly increases the stroke width or point diameter of marks when pointing them with the mouse cursor, making it easier to select them. The valus is the minimum size in pixels. **Default value:** ``3.0`` for ``"link"`` and ``2.0`` for ``"point"``
             opacity (float | ExprRef | dict[str, Any]): Opacity of the mark. Affects ``fillOpacity`` or ``strokeOpacity``, depending on the ``filled`` property.
             sampleFacetPadding (float): Additional padding used by sample facets. **Default value:** ``0.1``
             semanticScore (float | ExprRef | dict[str, Any]): The semantic score used by semantic zooming in the point mark. This is primarily intended for internal use. **Default value:** ``0``
-            semanticZoomFraction (float | ExprRef | dict[str, Any]): TODO **Default value:** ``0.02``
+            semanticZoomFraction (float | ExprRef | dict[str, Any] | SemanticZoomFractions): Fraction of points to display at the initial zoom, ranked by semantic score. A number or expression sets the baseline fraction and admits points that match an active appearance selection. The object form lets you set separate baseline and selected fractions. __Default value:__ ``0.02``
             shape (str | ExprRef | dict[str, Any]): One of ``"circle"``, ``"square"``, ``"cross"``, ``"x"``, ``"+"``, ``"diamond"``, ``"triangle-up"``, ``"triangle-down"``, ``"triangle-right"``, ``"triangle-left"``, ``"tick-up"``, ``"tick-down"``, ``"tick-right"``, or ``"tick-left"``. The ``"x"`` and ``"+"`` shapes are stroke-only and use ``strokeWidth`` for their line thickness. **Default value:** ``"circle"``
             size (float | ExprRef | dict[str, Any]): Stroke width of ``"link"`` and ``"rule"`` marks in pixels, the area of the bounding square of ``"point"`` mark, or the font size of ``"text"`` mark.
             stroke (str | ExprRef | dict[str, Any]): The stroke color
+            strokeAlign (StrokeAlign_T | ExprRef | dict[str, Any]): Place the point border inside, centered on, or outside its fill contour. Defaults to center. Stroke-only ``x`` and ``+`` shapes ignore alignment.
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -376,6 +453,7 @@ class MarkMethodMixin:
             "shape": shape,
             "size": size,
             "stroke": stroke,
+            "strokeAlign": strokeAlign,
             "strokeOpacity": strokeOpacity,
             "strokeWidth": strokeWidth,
             "style": style,
@@ -470,7 +548,7 @@ class MarkMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -574,7 +652,7 @@ class MarkMethodMixin:
             strokeDashOffset (float): An offset for the stroke dash pattern. **Default value:** ``0``
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
             thickness (float): The thickness of the tick mark in pixels. Equivalent to the ``size`` of the underlying rule mark. **Default value:** ``1``
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -631,6 +709,8 @@ class MarkMethodMixin:
         cursor: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         dx: float | UndefinedType = Undefined,
         dy: float | UndefinedType = Undefined,
+        fill: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        fillOpacity: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         fitToBand: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         flushX: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         flushY: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -705,6 +785,8 @@ class MarkMethodMixin:
             cursor (str | ExprRef | dict[str, Any]): Mouse cursor shown while the pointer is over the mark. Mark cursor takes precedence over enclosing view cursors. __Default value:__ browser default
             dx (float): The horizontal offset between the text and its anchor point, in pixels. Applied after the rotation by ``angle``.
             dy (float): The vertical offset between the text and its anchor point, in pixels. Applied after the rotation by ``angle``.
+            fill (str | ExprRef | dict[str, Any]): The fill color.
+            fillOpacity (float | ExprRef | dict[str, Any]): The fill opacity. Value between ``0`` and ``1``.
             fitToBand (bool | ExprRef | dict[str, Any]): If true, sets the secondary positional channel that allows the text to be squeezed (see the ``squeeze`` property). Can be used when: 1) ``"band"``, ``"index"``, or ``"locus"`` scale is being used and 2) only the primary positional channel is specified. Expressions are evaluated when the mark is initialized and cannot change reactively. **Default value:** ``false``
             flushX (bool | ExprRef | dict[str, Any]): If true, the text is kept inside the viewport when the range of ``x`` and ``x2`` intersect the viewport.
             flushY (bool | ExprRef | dict[str, Any]): If true, the text is kept inside the viewport when the range of ``y`` and ``y2`` intersect the viewport.
@@ -719,7 +801,7 @@ class MarkMethodMixin:
             squeeze (bool | ExprRef | dict[str, Any]): If the ``squeeze`` property is true and secondary positional channels (``x2`` and/or ``y2``) are used, the text is scaled to fit mark's width and/or height. **Default value:** ``true``
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
             text (Scalar_T | ExprRef | dict[str, Any]): The text to display. The format of numeric data can be customized by setting a format specifier to channel definition's ``format`` property. **Default value:** ``""``
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             viewportEdgeFadeDistanceBottom (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceBottom`` property.
             viewportEdgeFadeDistanceLeft (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceLeft`` property.
             viewportEdgeFadeDistanceRight (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceRight`` property.
@@ -749,6 +831,8 @@ class MarkMethodMixin:
             "cursor": cursor,
             "dx": dx,
             "dy": dy,
+            "fill": fill,
+            "fillOpacity": fillOpacity,
             "fitToBand": fitToBand,
             "flushX": flushX,
             "flushY": flushY,
@@ -883,7 +967,7 @@ class MarkMethodMixin:
             segments (float | ExprRef | dict[str, Any]): The number of segments in the bézier curve. Affects the rendering quality and performance. Use a higher value for a smoother curve. **Default value:** ``101``
             size (float | ExprRef | dict[str, Any]): Stroke width of ``"link"`` and ``"rule"`` marks in pixels, the area of the bounding square of ``"point"`` mark, or the font size of ``"text"`` mark.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -1036,7 +1120,7 @@ class MarkMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -1129,10 +1213,15 @@ class MarkMethodMixin:
         semanticZoomFraction: float
         | core.ExprRef
         | dict[str, Any]
+        | core.SemanticZoomFractions
         | UndefinedType = Undefined,
         shape: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         size: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         stroke: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        strokeAlign: StrokeAlign_T
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         strokeOpacity: float
         | core.ExprRef
         | dict[str, Any]
@@ -1168,19 +1257,20 @@ class MarkMethodMixin:
             fillOpacity (float | ExprRef | dict[str, Any]): The fill opacity. Value between ``0`` and ``1``.
             filled (bool): Whether the ``color`` represents the ``fill`` color (``true``) or the ``stroke`` color (``false``).
             geometricZoomBound (float): Enables geometric zooming. The value is the base two logarithmic zoom level where the maximum point size is reached. **Default value:** ``0``
-            inwardStroke (bool | ExprRef | dict[str, Any]): Should the stroke only grow inwards, e.g, the diameter/outline is not affected by the stroke width. Thus, a point that has a zero size has no visible stroke. This allows strokes to be used with geometric zoom, etc. **Default value:** ``false``
+            inwardStroke (bool | ExprRef | dict[str, Any]): The legacy value ``true`` maps to inside and ``false`` maps to center. An explicit or configured ``strokeAlign`` takes precedence.
             minPickingSize (float | ExprRef | dict[str, Any]): The minimum picking size invisibly increases the stroke width or point diameter of marks when pointing them with the mouse cursor, making it easier to select them. The valus is the minimum size in pixels. **Default value:** ``3.0`` for ``"link"`` and ``2.0`` for ``"point"``
             opacity (float | ExprRef | dict[str, Any]): Opacity of the mark. Affects ``fillOpacity`` or ``strokeOpacity``, depending on the ``filled`` property.
             sampleFacetPadding (float): Additional padding used by sample facets. **Default value:** ``0.1``
             semanticScore (float | ExprRef | dict[str, Any]): The semantic score used by semantic zooming in the point mark. This is primarily intended for internal use. **Default value:** ``0``
-            semanticZoomFraction (float | ExprRef | dict[str, Any]): TODO **Default value:** ``0.02``
+            semanticZoomFraction (float | ExprRef | dict[str, Any] | SemanticZoomFractions): Fraction of points to display at the initial zoom, ranked by semantic score. A number or expression sets the baseline fraction and admits points that match an active appearance selection. The object form lets you set separate baseline and selected fractions. __Default value:__ ``0.02``
             shape (str | ExprRef | dict[str, Any]): One of ``"circle"``, ``"square"``, ``"cross"``, ``"x"``, ``"+"``, ``"diamond"``, ``"triangle-up"``, ``"triangle-down"``, ``"triangle-right"``, ``"triangle-left"``, ``"tick-up"``, ``"tick-down"``, ``"tick-right"``, or ``"tick-left"``. The ``"x"`` and ``"+"`` shapes are stroke-only and use ``strokeWidth`` for their line thickness. **Default value:** ``"circle"``
             size (float | ExprRef | dict[str, Any]): Stroke width of ``"link"`` and ``"rule"`` marks in pixels, the area of the bounding square of ``"point"`` mark, or the font size of ``"text"`` mark.
             stroke (str | ExprRef | dict[str, Any]): The stroke color
+            strokeAlign (StrokeAlign_T | ExprRef | dict[str, Any]): Place the point border inside, centered on, or outside its fill contour. Defaults to center. Stroke-only ``x`` and ``+`` shapes ignore alignment.
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -1212,6 +1302,7 @@ class MarkMethodMixin:
             "shape": shape,
             "size": size,
             "stroke": stroke,
+            "strokeAlign": strokeAlign,
             "strokeOpacity": strokeOpacity,
             "strokeWidth": strokeWidth,
             "style": style,
@@ -1264,13 +1355,6 @@ class EncodingMethodMixin:
         | None
         | UndefinedType = Undefined,
         dy: Channel
-        | SchemaBase
-        | str
-        | dict[str, Any]
-        | Sequence[Channel | SchemaBase | str | dict[str, Any]]
-        | None
-        | UndefinedType = Undefined,
-        facetIndex: Channel
         | SchemaBase
         | str
         | dict[str, Any]
@@ -1454,7 +1538,6 @@ class EncodingMethodMixin:
             direction (DirectionDef | dict[str, Any]): Direction of arrow marks. Encoded values are mapped with a discrete scale whose range values must be ``"forward"``, ``"reverse"``, or ``"both"``. The automatic range contains only ``"forward"`` and ``"reverse"``; use an explicit value or range to select ``"both"``. This channel is supported by arrow marks only and does not create a legend.
             dx (FieldOrDatumDefWithConditionMarkPropFieldDefTypeNumber | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefNumber | MarkPropExprDefType | ValueDefWithConditionNumberType | MarkPropExprDef): Legacy horizontal pixel offset for point marks.
             dy (FieldOrDatumDefWithConditionMarkPropFieldDefTypeNumber | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefNumber | MarkPropExprDefType | ValueDefWithConditionNumberType | MarkPropExprDef): Legacy vertical pixel offset for point marks. Positive values move in the opposite direction from ``yOffset``.
-            facetIndex (FieldDefWithoutScale | dict[str, Any]): For internal use
             fill (FieldOrDatumDefWithConditionMarkPropFieldDefTypeStringNull | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefStringNull | MarkPropExprDefType | ValueDefWithConditionStringNullType): Fill color of the marks. Note: The ``fill`` encoding has higher precedence than ``color``, thus may override the ``color`` encoding if conflicting encodings are specified.
             fillOpacity (FieldOrDatumDefWithConditionMarkPropFieldDefTypeNumber | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefNumber | MarkPropExprDefType | ValueDefWithConditionNumberType): Fill opacity of the marks.
             key (FieldDefWithoutScale | dict[str, Any] | Sequence[FieldDefWithoutScale | dict[str, Any]]): One or more data fields that uniquely identify rows for stable point selections and bookmarking across sessions. Unlike ``uniqueId`` (an implicit surrogate key), key fields must be stable in the source data. Use a single field definition for simple keys, or an array of field definitions for composite keys. For composite keys, field order is significant.
@@ -1475,7 +1558,7 @@ class EncodingMethodMixin:
             x2 (Position2Def | dict[str, Any] | None): X2 coordinates of the marks. The ``value`` of this channel can be a number between zero and one.
             x2Offset (SecondaryOffsetDef | dict[str, Any] | None): Horizontal displacement of x2, using the xOffset scale for data values.
             xOffset (FieldOrDatumDefWithConditionMarkPropFieldDefTypeNumber | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefNumber | MarkPropExprDefType | ValueDefWithConditionNumberType | MarkPropExprDef | None): Horizontal offset from the encoded x position, in logical pixels.
-            y (PositionFieldDef | dict[str, Any] | ChromPosDef | PositionDatumDef | PositionExprDef | ValueDefNumber | None): Y coordinates of the marks. The ``value`` of this channel can be a number between zero and one.
+            y (PositionFieldDef | dict[str, Any] | RasterDimensionDef | ChromPosDef | PositionDatumDef | PositionExprDef | ValueDefNumber | None): Y coordinates of the marks. The ``value`` of this channel can be a number between zero and one.
             y2 (Position2Def | dict[str, Any] | None): Y2 coordinates of the marks. The ``value`` of this channel can be a number between zero and one.
             y2Offset (SecondaryOffsetDef | dict[str, Any] | None): Vertical displacement of y2, using the yOffset scale for data values.
             yOffset (FieldOrDatumDefWithConditionMarkPropFieldDefTypeNumber | dict[str, Any] | FieldOrDatumDefWithConditionScaleDatumDefNumber | MarkPropExprDefType | ValueDefWithConditionNumberType | MarkPropExprDef | None): Vertical offset from the encoded y position, in logical pixels.
@@ -1486,7 +1569,6 @@ class EncodingMethodMixin:
             "direction": direction,
             "dx": dx,
             "dy": dy,
-            "facetIndex": facetIndex,
             "fill": fill,
             "fillOpacity": fillOpacity,
             "key": key,
@@ -1530,7 +1612,6 @@ class ResolutionMethodMixin:
         direction: ResolutionBehavior_T | UndefinedType = Undefined,
         dx: ResolutionBehavior_T | UndefinedType = Undefined,
         dy: ResolutionBehavior_T | UndefinedType = Undefined,
-        facetIndex: ResolutionBehavior_T | UndefinedType = Undefined,
         fill: ResolutionBehavior_T | UndefinedType = Undefined,
         fillOpacity: ResolutionBehavior_T | UndefinedType = Undefined,
         key: ResolutionBehavior_T | UndefinedType = Undefined,
@@ -1564,7 +1645,6 @@ class ResolutionMethodMixin:
             "direction": direction,
             "dx": dx,
             "dy": dy,
-            "facetIndex": facetIndex,
             "fill": fill,
             "fillOpacity": fillOpacity,
             "key": key,
@@ -1604,7 +1684,6 @@ class ResolutionMethodMixin:
         direction: LegendResolutionBehavior_T | UndefinedType = Undefined,
         dx: LegendResolutionBehavior_T | UndefinedType = Undefined,
         dy: LegendResolutionBehavior_T | UndefinedType = Undefined,
-        facetIndex: LegendResolutionBehavior_T | UndefinedType = Undefined,
         fill: LegendResolutionBehavior_T | UndefinedType = Undefined,
         fillOpacity: LegendResolutionBehavior_T | UndefinedType = Undefined,
         key: LegendResolutionBehavior_T | UndefinedType = Undefined,
@@ -1638,7 +1717,6 @@ class ResolutionMethodMixin:
             "direction": direction,
             "dx": dx,
             "dy": dy,
-            "facetIndex": facetIndex,
             "fill": fill,
             "fillOpacity": fillOpacity,
             "key": key,
@@ -1678,7 +1756,6 @@ class ResolutionMethodMixin:
         direction: ResolutionBehavior_T | UndefinedType = Undefined,
         dx: ResolutionBehavior_T | UndefinedType = Undefined,
         dy: ResolutionBehavior_T | UndefinedType = Undefined,
-        facetIndex: ResolutionBehavior_T | UndefinedType = Undefined,
         fill: ResolutionBehavior_T | UndefinedType = Undefined,
         fillOpacity: ResolutionBehavior_T | UndefinedType = Undefined,
         key: ResolutionBehavior_T | UndefinedType = Undefined,
@@ -1712,7 +1789,6 @@ class ResolutionMethodMixin:
             "direction": direction,
             "dx": dx,
             "dy": dy,
-            "facetIndex": facetIndex,
             "fill": fill,
             "fillOpacity": fillOpacity,
             "key": key,
@@ -1774,6 +1850,7 @@ class TopLevelMergeMixin:
         mark: core.MarkConfig | MarkConfigKwds | UndefinedType = Undefined,
         point: core.PointConfig | PointConfigKwds | UndefinedType = Undefined,
         range: core.RangeConfig | RangeConfigKwds | UndefinedType = Undefined,
+        raster: dict[str, Any] | UndefinedType = Undefined,
         rect: core.RectConfig | RectConfigKwds | UndefinedType = Undefined,
         rule: core.RuleConfig | RuleConfigKwds | UndefinedType = Undefined,
         scale: core.ScaleConfig | ScaleConfigKwds | UndefinedType = Undefined,
@@ -1808,6 +1885,7 @@ class TopLevelMergeMixin:
             mark (MarkConfig | MarkConfigKwds): Defaults shared by all mark types.
             point (PointConfig | PointConfigKwds): Defaults for point marks.
             range (RangeConfig | RangeConfigKwds): Named reusable ranges for channels such as ``shape``, ``size``, and color.
+            raster (dict[str, Any]): Defaults for raster marks.
             rect (RectConfig | RectConfigKwds): Defaults for rect marks.
             rule (RuleConfig | RuleConfigKwds): Defaults for rule marks.
             scale (ScaleConfig | ScaleConfigKwds): Defaults for scale behavior and scale-type-specific buckets.
@@ -1840,6 +1918,7 @@ class TopLevelMergeMixin:
             "mark": mark,
             "point": point,
             "range": range,
+            "raster": raster,
             "rect": rect,
             "rule": rule,
             "scale": scale,
@@ -2028,7 +2107,7 @@ class ImportedViewConstructorMixin:
         ]
         | dict[str, Any]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         zindex: float | UndefinedType = Undefined,
     ) -> None:
         """Initialize an imported child view.
@@ -2038,7 +2117,7 @@ class ImportedViewConstructorMixin:
             import\\_ (UrlImport | dict[str, Any] | TemplateImport): The method to import a specification.
             name (str): The name given to the imported view. This property overrides the name specified in the imported specification and defines an import scope that is used for bookmarkable view visibility and parameter addressing.
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter] | dict[str, Any]): Dynamic variables that parameterize a visualization. Parameters defined here override the parameters defined in the imported specification.
-            visible (bool): Overrides the visibility of the imported view. If not specified, the imported specification's ``visible`` property is used.
+            visible (bool | ExprRef | dict[str, Any]): Overrides the visibility of the imported view. If not specified, the imported specification's ``visible`` property is used.
             zindex (float): Overrides the imported view's z-order among sibling views. Higher values render later. This does not affect layout order. __Default value:__ the imported view's ``zindex``, or ``0``
         """
         properties = {
@@ -2064,6 +2143,7 @@ class UnitPropertiesMixin:
         mark: MarkType_T
         | core.RectProps
         | dict[str, Any]
+        | core.RasterProps
         | core.ArrowProps
         | core.TextProps
         | core.RuleProps
@@ -2073,6 +2153,7 @@ class UnitPropertiesMixin:
         | UndefinedType = Undefined,
         encoding: core.Encoding | EncodingKwds | UndefinedType = Undefined,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -2129,6 +2210,7 @@ class UnitPropertiesMixin:
         ]
         | UndefinedType = Undefined,
         predicates: dict[str, Any] | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -2146,7 +2228,9 @@ class UnitPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -2163,13 +2247,15 @@ class UnitPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -2189,7 +2275,7 @@ class UnitPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -2205,6 +2291,7 @@ class UnitPropertiesMixin:
         """Initialize a schema-derived top-level specification.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -2220,28 +2307,30 @@ class UnitPropertiesMixin:
             genomes (dict[str, Any]): Named genome assembly definitions. Each object key is the assembly name.
             height (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Height of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default value:** ``"container"``
             legends (LegendsKwds): Defines properties for legend resolutions used by this view subtree. Use this when a composed view shares a legend across child views and the legend settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
-            mark (MarkType_T | RectProps | dict[str, Any] | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
+            mark (MarkType_T | RectProps | dict[str, Any] | RasterProps | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
             name (str): An explicit name used to address the view. It is recommended to keep names unique among siblings. In the App (where view state is bookmarkable), the name must be unique within its import scope for views with configurable visibility, etc.
             opacity (float | DynamicOpacity | DynamicOpacityKwds | ExprRef | dict[str, Any]): Opacity of the view and all its children. This can be: - a fixed number between ``0`` and ``1`` - an expression reference (``ExprRef``) - a ``DynamicOpacity`` definition for zoom-dependent opacity Dynamic opacity is useful for semantic zooming where layers are faded in and out as the user zooms. Example: ```json "opacity": { "unitsPerPixel": [100000, 40000], "values": [0, 1] } ``` In this example, the view fades in while zooming in from 100 000 to 40 000 units per pixel. __Default value:__ ``1.0``
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
             predicates (dict[str, Any]): Define a selection test once instead of repeating it across this unit's conditional encodings, including conditional draw order. Use ``test: { ref: "name" }`` in a condition to reference it. Definitions are local to this unit and are not inherited. An inherited encoding may reference a name if each consuming unit defines it. Selection parameters and projected channels resolve in this unit. Filter transforms do not use these definitions.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection for this plot. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): The background of the view, including fill, stroke, and stroke width.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -2264,6 +2353,7 @@ class UnitPropertiesMixin:
             "padding": padding,
             "params": params,
             "predicates": predicates,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -2285,6 +2375,7 @@ class UnitPropertiesMixin:
     def properties(
         self,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -2315,6 +2406,7 @@ class UnitPropertiesMixin:
         mark: MarkType_T
         | core.RectProps
         | dict[str, Any]
+        | core.RasterProps
         | core.ArrowProps
         | core.TextProps
         | core.RuleProps
@@ -2353,6 +2445,7 @@ class UnitPropertiesMixin:
         ]
         | UndefinedType = Undefined,
         predicates: dict[str, Any] | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -2370,7 +2463,9 @@ class UnitPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -2387,13 +2482,15 @@ class UnitPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -2413,7 +2510,7 @@ class UnitPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -2428,6 +2525,7 @@ class UnitPropertiesMixin:
         """Return a new specification with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -2443,27 +2541,29 @@ class UnitPropertiesMixin:
             genomes (dict[str, Any]): Named genome assembly definitions. Each object key is the assembly name.
             height (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Height of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default value:** ``"container"``
             legends (LegendsKwds): Defines properties for legend resolutions used by this view subtree. Use this when a composed view shares a legend across child views and the legend settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
-            mark (MarkType_T | RectProps | dict[str, Any] | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
+            mark (MarkType_T | RectProps | dict[str, Any] | RasterProps | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
             name (str): An explicit name used to address the view. It is recommended to keep names unique among siblings. In the App (where view state is bookmarkable), the name must be unique within its import scope for views with configurable visibility, etc.
             opacity (float | DynamicOpacity | DynamicOpacityKwds | ExprRef | dict[str, Any]): Opacity of the view and all its children. This can be: - a fixed number between ``0`` and ``1`` - an expression reference (``ExprRef``) - a ``DynamicOpacity`` definition for zoom-dependent opacity Dynamic opacity is useful for semantic zooming where layers are faded in and out as the user zooms. Example: ```json "opacity": { "unitsPerPixel": [100000, 40000], "values": [0, 1] } ``` In this example, the view fades in while zooming in from 100 000 to 40 000 units per pixel. __Default value:__ ``1.0``
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
             predicates (dict[str, Any]): Define a selection test once instead of repeating it across this unit's conditional encodings, including conditional draw order. Use ``test: { ref: "name" }`` in a condition to reference it. Definitions are local to this unit and are not inherited. An inherited encoding may reference a name if each consuming unit defines it. Selection parameters and projected channels resolve in this unit. Filter transforms do not use these definitions.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection for this plot. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): The background of the view, including fill, stroke, and stroke width.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -2486,6 +2586,7 @@ class UnitPropertiesMixin:
             "padding": padding,
             "params": params,
             "predicates": predicates,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -2508,6 +2609,7 @@ class UnitPropertiesMixin:
         self,
         *,
         deep: bool = True,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -2538,6 +2640,7 @@ class UnitPropertiesMixin:
         mark: MarkType_T
         | core.RectProps
         | dict[str, Any]
+        | core.RasterProps
         | core.ArrowProps
         | core.TextProps
         | core.RuleProps
@@ -2576,6 +2679,7 @@ class UnitPropertiesMixin:
         ]
         | UndefinedType = Undefined,
         predicates: dict[str, Any] | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -2593,7 +2697,9 @@ class UnitPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -2610,13 +2716,15 @@ class UnitPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -2636,7 +2744,7 @@ class UnitPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -2651,6 +2759,7 @@ class UnitPropertiesMixin:
         """Return a copy with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -2666,27 +2775,29 @@ class UnitPropertiesMixin:
             genomes (dict[str, Any]): Named genome assembly definitions. Each object key is the assembly name.
             height (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Height of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default value:** ``"container"``
             legends (LegendsKwds): Defines properties for legend resolutions used by this view subtree. Use this when a composed view shares a legend across child views and the legend settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
-            mark (MarkType_T | RectProps | dict[str, Any] | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
+            mark (MarkType_T | RectProps | dict[str, Any] | RasterProps | ArrowProps | TextProps | RuleProps | TickProps | LinkProps | PointProps): The graphical mark presenting the rows.
             name (str): An explicit name used to address the view. It is recommended to keep names unique among siblings. In the App (where view state is bookmarkable), the name must be unique within its import scope for views with configurable visibility, etc.
             opacity (float | DynamicOpacity | DynamicOpacityKwds | ExprRef | dict[str, Any]): Opacity of the view and all its children. This can be: - a fixed number between ``0`` and ``1`` - an expression reference (``ExprRef``) - a ``DynamicOpacity`` definition for zoom-dependent opacity Dynamic opacity is useful for semantic zooming where layers are faded in and out as the user zooms. Example: ```json "opacity": { "unitsPerPixel": [100000, 40000], "values": [0, 1] } ``` In this example, the view fades in while zooming in from 100 000 to 40 000 units per pixel. __Default value:__ ``1.0``
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
             predicates (dict[str, Any]): Define a selection test once instead of repeating it across this unit's conditional encodings, including conditional draw order. Use ``test: { ref: "name" }`` in a condition to reference it. Definitions are local to this unit and are not inherited. An inherited encoding may reference a name if each consuming unit defines it. Selection parameters and projected channels resolve in this unit. Filter transforms do not use these definitions.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection for this plot. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): The background of the view, including fill, stroke, and stroke width.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -2709,6 +2820,7 @@ class UnitPropertiesMixin:
             "padding": padding,
             "params": params,
             "predicates": predicates,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -2742,6 +2854,7 @@ class LayerPropertiesMixin:
         ]
         | UndefinedType = Undefined,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -2799,6 +2912,7 @@ class LayerPropertiesMixin:
             | core.RulerParameter
         ]
         | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -2816,7 +2930,9 @@ class LayerPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -2833,13 +2949,15 @@ class LayerPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -2859,7 +2977,7 @@ class LayerPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -2875,6 +2993,7 @@ class LayerPropertiesMixin:
         """Initialize a schema-derived top-level specification.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -2896,21 +3015,23 @@ class LayerPropertiesMixin:
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection shared by the layers. A triangle projects matrix positions to a midpoint and signed separation on a fixed 45° track. Only x has an axis and supports navigation. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -2932,6 +3053,7 @@ class LayerPropertiesMixin:
             "overhang": overhang,
             "padding": padding,
             "params": params,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -2953,6 +3075,7 @@ class LayerPropertiesMixin:
     def properties(
         self,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -3018,6 +3141,7 @@ class LayerPropertiesMixin:
             | core.RulerParameter
         ]
         | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -3035,7 +3159,9 @@ class LayerPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -3052,13 +3178,15 @@ class LayerPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -3078,7 +3206,7 @@ class LayerPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -3093,6 +3221,7 @@ class LayerPropertiesMixin:
         """Return a new specification with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -3114,20 +3243,22 @@ class LayerPropertiesMixin:
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection shared by the layers. A triangle projects matrix positions to a midpoint and signed separation on a fixed 45° track. Only x has an axis and supports navigation. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -3149,6 +3280,7 @@ class LayerPropertiesMixin:
             "overhang": overhang,
             "padding": padding,
             "params": params,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -3171,6 +3303,7 @@ class LayerPropertiesMixin:
         self,
         *,
         deep: bool = True,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -3236,6 +3369,7 @@ class LayerPropertiesMixin:
             | core.RulerParameter
         ]
         | UndefinedType = Undefined,
+        projection: core.ViewProjection | dict[str, Any] | UndefinedType = Undefined,
         resolve: ResolveKwds | UndefinedType = Undefined,
         scales: ScalesKwds | UndefinedType = Undefined,
         templates: dict[str, Any] | UndefinedType = Undefined,
@@ -3253,7 +3387,9 @@ class LayerPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -3270,13 +3406,15 @@ class LayerPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -3296,7 +3434,7 @@ class LayerPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -3311,6 +3449,7 @@ class LayerPropertiesMixin:
         """Return a copy with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -3332,20 +3471,22 @@ class LayerPropertiesMixin:
             overhang (OverhangConfig | dict[str, Any]): Controls whether external overhang on each edge reserves layout space. Setting an edge to false lets axes, titles, legends, or custom view overhang overlap nearby content while remaining visible. **Default value:** all edges reserve overhang
             padding (Paddings | PaddingsKwds | float): Padding applied to the view. Accepts either a number representing pixels or an object specifying separate paddings for each edge. Examples: - ``padding: 10`` - ``padding: { top: 10, right: 20, bottom: 10, left: 20 }`` **Default value:** ``0``
             params (Sequence[PlainValueParameter | dict[str, Any] | TransitionedValueParameter | PlainExprParameter | TransitionedExprParameter | DebouncedExprParameter | PositionalIntervalSelectionParameter | GradientIntervalSelectionParameterColor | GradientIntervalSelectionParameterFill | GradientIntervalSelectionParameterStroke | RecordSelectionParameter | CategorySelectionParameterX | CategorySelectionParameterY | CategorySelectionParameterColor | CategorySelectionParameterFill | CategorySelectionParameterStroke | CategorySelectionParameterShape | RulerParameter]): Dynamic variables that parameterize a visualization.
+            projection (ViewProjection | dict[str, Any]): Coordinate projection shared by the layers. A triangle projects matrix positions to a midpoint and signed separation on a fixed 45° track. Only x has an axis and supports navigation. Null keeps Cartesian coordinates.
             resolve (ResolveKwds): Specifies how scales, axes, and legends are resolved in the view hierarchy. If legend resolution is not configured explicitly, it follows the corresponding scale resolution.
             scales (ScalesKwds): Defines properties for scale resolutions used by this view subtree. A scale declaration does not create an axis; declare the corresponding ``axes`` property when an axis is needed without a positional encoding. Use this when a composed view shares a scale across child views and the scale settings, such as the visible domain, belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error. Expression references in these scale properties use this view's parameter scope and can access parameters declared here or on ancestors.
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -3367,6 +3508,7 @@ class LayerPropertiesMixin:
             "overhang": overhang,
             "padding": padding,
             "params": params,
+            "projection": projection,
             "resolve": resolve,
             "scales": scales,
             "templates": templates,
@@ -3480,7 +3622,9 @@ class HConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -3497,13 +3641,15 @@ class HConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -3522,7 +3668,7 @@ class HConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -3566,10 +3712,10 @@ class HConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
@@ -3706,7 +3852,9 @@ class HConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -3723,13 +3871,15 @@ class HConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -3748,7 +3898,7 @@ class HConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -3791,10 +3941,10 @@ class HConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -3931,7 +4081,9 @@ class HConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -3948,13 +4100,15 @@ class HConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -3973,7 +4127,7 @@ class HConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -4016,10 +4170,10 @@ class HConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -4159,7 +4313,9 @@ class VConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -4176,13 +4332,15 @@ class VConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -4201,7 +4359,7 @@ class VConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -4244,11 +4402,11 @@ class VConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             vconcat (Sequence[UnitSpec | dict[str, Any] | LayerSpec | MultiscaleSpec | FacetSpec | VConcatSpec | HConcatSpec | ConcatSpec | SurroundSpec | ImportSpec]): Schema-defined ``vconcat`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
@@ -4372,7 +4530,9 @@ class VConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -4389,13 +4549,15 @@ class VConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -4427,7 +4589,7 @@ class VConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -4469,11 +4631,11 @@ class VConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             vconcat (Sequence[UnitSpec | dict[str, Any] | LayerSpec | MultiscaleSpec | FacetSpec | VConcatSpec | HConcatSpec | ConcatSpec | SurroundSpec | ImportSpec]): Schema-defined ``vconcat`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -4597,7 +4759,9 @@ class VConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -4614,13 +4778,15 @@ class VConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -4652,7 +4818,7 @@ class VConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -4694,11 +4860,11 @@ class VConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             vconcat (Sequence[UnitSpec | dict[str, Any] | LayerSpec | MultiscaleSpec | FacetSpec | VConcatSpec | HConcatSpec | ConcatSpec | SurroundSpec | ImportSpec]): Schema-defined ``vconcat`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -4837,7 +5003,9 @@ class ConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -4854,13 +5022,15 @@ class ConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -4879,7 +5049,7 @@ class ConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -4923,10 +5093,10 @@ class ConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
@@ -5062,7 +5232,9 @@ class ConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -5079,13 +5251,15 @@ class ConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -5104,7 +5278,7 @@ class ConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -5147,10 +5321,10 @@ class ConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -5286,7 +5460,9 @@ class ConcatPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -5303,13 +5479,15 @@ class ConcatPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -5328,7 +5506,7 @@ class ConcatPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -5371,10 +5549,10 @@ class ConcatPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -5439,6 +5617,7 @@ class MultiscalePropertiesMixin:
         | core.TransitionedMultiscaleStops
         | UndefinedType = Undefined,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -5513,7 +5692,9 @@ class MultiscalePropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -5530,13 +5711,15 @@ class MultiscalePropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -5556,7 +5739,7 @@ class MultiscalePropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -5572,6 +5755,7 @@ class MultiscalePropertiesMixin:
         """Initialize a schema-derived top-level specification.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -5599,16 +5783,17 @@ class MultiscalePropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -5652,6 +5837,7 @@ class MultiscalePropertiesMixin:
     def properties(
         self,
         *,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -5739,7 +5925,9 @@ class MultiscalePropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -5756,13 +5944,15 @@ class MultiscalePropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -5782,7 +5972,7 @@ class MultiscalePropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -5797,6 +5987,7 @@ class MultiscalePropertiesMixin:
         """Return a new specification with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -5824,15 +6015,16 @@ class MultiscalePropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -5877,6 +6069,7 @@ class MultiscalePropertiesMixin:
         self,
         *,
         deep: bool = True,
+        aspectRatio: float | UndefinedType = Undefined,
         assembly: str | UndefinedType = Undefined,
         axes: AxesKwds | UndefinedType = Undefined,
         background: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -5964,7 +6157,9 @@ class MultiscalePropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -5981,13 +6176,15 @@ class MultiscalePropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -6007,7 +6204,7 @@ class MultiscalePropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -6022,6 +6219,7 @@ class MultiscalePropertiesMixin:
         """Return a copy with updated top-level properties.
 
         Args:
+            aspectRatio (float): Width divided by height of the plotting area. Set ``width`` and omit ``height`` to derive the height from the allocated width. A ratio of ``1`` produces a square. Guides and padding occupy their own space. Supported on standalone plots and plots nested only in concatenations. Use ``viewportHeight`` on the plot or a nested concat to scroll vertically. Omit ``viewportWidth`` on the plot and all enclosing concats. On an overlaid plot, set the ratio on the outer view.
             assembly (str): Default assembly for locus scales that do not define ``scale.assembly``. Can reference either a key in ``genomes`` or a built-in assembly name.
             axes (AxesKwds): Defines properties for axis resolutions used by this view subtree. When a positional scale is declared at the view level, an axis can be created explicitly by declaring the corresponding channel here. Use this when a composed view shares an axis across child views and the axis settings belong to the composed view rather than an individual encoding. An ancestor declaration shadows the whole declaration of a descendant that targets the same resolution. Declarations in separate sibling subtrees are ambiguous and cause an error.
             background (str | ExprRef | dict[str, Any]): Background color of the canvas. Expressions use the root parameter scope and update the canvas and default export background when dependencies change. An expression resolving to ``null`` makes the canvas transparent; exports use white unless their background is explicitly set to ``null``.
@@ -6049,15 +6247,16 @@ class MultiscalePropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             view (ViewBackground | ViewBackgroundKwds): Schema-defined ``view`` property.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
         properties = {
+            "aspectRatio": aspectRatio,
             "assembly": assembly,
             "axes": axes,
             "background": background,
@@ -6184,7 +6383,9 @@ class FacetPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -6201,13 +6402,15 @@ class FacetPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -6226,7 +6429,7 @@ class FacetPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -6270,10 +6473,10 @@ class FacetPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
@@ -6401,7 +6604,9 @@ class FacetPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -6418,13 +6623,15 @@ class FacetPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -6443,7 +6650,7 @@ class FacetPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -6486,10 +6693,10 @@ class FacetPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -6617,7 +6824,9 @@ class FacetPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -6634,13 +6843,15 @@ class FacetPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -6659,7 +6870,7 @@ class FacetPropertiesMixin:
         | float
         | Literal["container"]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -6702,10 +6913,10 @@ class FacetPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
             viewportHeight (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport height of the view. If the view size exceeds the viewport height, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``height``)
             viewportWidth (ViewportSizeDef | dict[str, Any] | float | Literal['container']): Optional viewport width of the view. If the view size exceeds the viewport width, it will be shown with scrollbars. This property implicitly enables clipping. If an expression reference is provided, it must resolve to a number or ``"container"``. **Default:** ``null`` (same as ``width``)
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -6832,7 +7043,9 @@ class SurroundPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -6849,13 +7062,15 @@ class SurroundPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -6864,7 +7079,7 @@ class SurroundPropertiesMixin:
             | core.WindowParams
         ]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -6906,8 +7121,8 @@ class SurroundPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
             schema_url (str | None): Root JSON Schema URL. Uses the packaged default when omitted.
@@ -7027,7 +7242,9 @@ class SurroundPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -7044,13 +7261,15 @@ class SurroundPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -7059,7 +7278,7 @@ class SurroundPropertiesMixin:
             | core.WindowParams
         ]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -7100,8 +7319,8 @@ class SurroundPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -7221,7 +7440,9 @@ class SurroundPropertiesMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -7238,13 +7459,15 @@ class SurroundPropertiesMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -7253,7 +7476,7 @@ class SurroundPropertiesMixin:
             | core.WindowParams
         ]
         | UndefinedType = Undefined,
-        visible: bool | UndefinedType = Undefined,
+        visible: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         width: core.SizeDef
         | SizeDefKwds
         | float
@@ -7294,8 +7517,8 @@ class SurroundPropertiesMixin:
             templates (dict[str, Any]): Schema-defined ``templates`` property.
             theme (BuiltInThemeName_T | Sequence[BuiltInThemeName_T]): Selects built-in theme preset(s) for the whole visualization.
             title (str | Title | TitleKwds): View title.
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
-            visible (bool): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): An array of transformations applied to the data before visual encoding.
+            visible (bool | ExprRef | dict[str, Any]): The default visibility of the view. An invisible view is removed from the layout and not rendered. For context, see toggleable view visibility. **Default:** ``true``
             width (SizeDef | SizeDefKwds | float | Step | StepKwds | ExprRef | dict[str, Any] | Literal['container']): Width of the view. If a number, it is interpreted as pixels. If an expression reference is provided, it must resolve to a number or ``"container"``. Check child sizing for details. **Default:** ``"container"``
             zindex (float): Z-order among sibling views in a composition. Higher values render later. Views with equal values render in declaration order. This does not affect layout order. __Default value:__ ``0``
         """
@@ -7367,6 +7590,7 @@ class ConfigMethodMixin:
         mark: core.MarkConfig | MarkConfigKwds | UndefinedType = Undefined,
         point: core.PointConfig | PointConfigKwds | UndefinedType = Undefined,
         range: core.RangeConfig | RangeConfigKwds | UndefinedType = Undefined,
+        raster: dict[str, Any] | UndefinedType = Undefined,
         rect: core.RectConfig | RectConfigKwds | UndefinedType = Undefined,
         rule: core.RuleConfig | RuleConfigKwds | UndefinedType = Undefined,
         scale: core.ScaleConfig | ScaleConfigKwds | UndefinedType = Undefined,
@@ -7401,6 +7625,7 @@ class ConfigMethodMixin:
             mark (MarkConfig | MarkConfigKwds): Defaults shared by all mark types.
             point (PointConfig | PointConfigKwds): Defaults for point marks.
             range (RangeConfig | RangeConfigKwds): Named reusable ranges for channels such as ``shape``, ``size``, and color.
+            raster (dict[str, Any]): Defaults for raster marks.
             rect (RectConfig | RectConfigKwds): Defaults for rect marks.
             rule (RuleConfig | RuleConfigKwds): Defaults for rule marks.
             scale (ScaleConfig | ScaleConfigKwds): Defaults for scale behavior and scale-type-specific buckets.
@@ -7433,6 +7658,7 @@ class ConfigMethodMixin:
             "mark": mark,
             "point": point,
             "range": range,
+            "raster": raster,
             "rect": rect,
             "rule": rule,
             "scale": scale,
@@ -7554,7 +7780,7 @@ class ConfigMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -7686,6 +7912,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -7753,7 +7980,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -7770,6 +7997,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -7852,6 +8080,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -7953,6 +8182,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -8020,7 +8250,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -8037,6 +8267,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -8119,6 +8350,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -8220,6 +8452,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -8287,7 +8520,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -8304,6 +8537,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -8386,6 +8620,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -8487,6 +8722,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -8554,7 +8790,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -8571,6 +8807,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -8653,6 +8890,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -8754,6 +8992,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -8821,7 +9060,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -8838,6 +9077,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -8920,6 +9160,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -9021,6 +9262,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -9088,7 +9330,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -9105,6 +9347,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -9187,6 +9430,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -9288,6 +9532,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -9355,7 +9600,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -9372,6 +9617,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -9454,6 +9700,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -9555,6 +9802,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -9622,7 +9870,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -9639,6 +9887,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -9721,6 +9970,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -9822,6 +10072,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -9889,7 +10140,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -9906,6 +10157,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -9988,6 +10240,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -10089,6 +10342,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -10156,7 +10410,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -10173,6 +10427,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -10255,6 +10510,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -10356,6 +10612,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -10423,7 +10680,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -10440,6 +10697,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -10522,6 +10780,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -10623,6 +10882,7 @@ class ConfigMethodMixin:
         tickCount: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         tickDash: Sequence[float] | UndefinedType = Undefined,
         tickDashOffset: float | UndefinedType = Undefined,
+        tickEndpoints: bool | Literal["only"] | UndefinedType = Undefined,
         tickMinStep: float | UndefinedType = Undefined,
         tickSize: float | UndefinedType = Undefined,
         tickWidth: float | UndefinedType = Undefined,
@@ -10690,7 +10950,7 @@ class ConfigMethodMixin:
             labelFontSize (float): The font size of the label, in pixels.
             labelFontStyle (FontStyle_T): Font style of the title.
             labelFontWeight (FontWeight_T): Font weight of axis tick labels.
-            labelLimit (float): Maximum allowed pixel width of axis tick labels. __Default value:__ ``180``
+            labelLimit (float): Maximum text width of axis tick labels in pixels. Labels that exceed this width are shortened with an ellipsis before layout. Set ``0`` to disable truncation. __Default value:__ ``180``
             labelOverlap (bool | Literal['parity'] | Literal['greedy']): The strategy for removing overlapping axis labels. ``true`` uses the ``"parity"`` strategy. ``"parity"`` removes every other label until the remaining labels no longer overlap. ``"greedy"`` keeps each label that does not overlap the previously retained label. ``false`` disables overlap removal. By default, overlap removal uses ``"parity"`` for linear-like continuous scales and ``"greedy"`` for logarithmic and symlog scales. It is disabled for discrete scales. Overlap removal supports label angles that are multiples of 90 degrees. The automatic behavior is disabled at other angles.
             labelPadding (float): The padding, in pixels, between axis and text labels. __Default value:__ ``2``
             labelSeparation (float): The minimum separation, in pixels, between retained axis labels. __Default value:__ ``2``
@@ -10707,6 +10967,7 @@ class ConfigMethodMixin:
             tickCount (float | ExprRef | dict[str, Any]): A desired number of ticks, for axes visualizing quantitative scales. The resulting number may be different so that values are "nice" (multiples of ``2``, ``5``, ``10``) and lie within the underlying scale's range. An expression reference can use ``axisLength`` for the current length of the axis in pixels. For example, ``{ "expr": "ceil(axisLength / 40)" }`` requests one tick per 40 pixels. __Default value:__ an expression based on ``axisLength``
             tickDash (Sequence[float]): An array of alternating [stroke, space] lengths for dashed tick mark lines.
             tickDashOffset (float): The pixel offset at which to start drawing with the tick mark dash array.
+            tickEndpoints (bool | Literal['only']): Add ticks at both ends of the current continuous scale domain without changing the domain. Set to ``"only"`` to show only the endpoints, omitting generated ticks and ``extraValues``. They update with the scale and take the same label priority as ``extraValues``. Use ``labelFlush: true`` to align their labels inward along the axis. Ignored on discrete scales and when ``values`` is set. __Default value:__ ``false``
             tickMinStep (float): The minimum desired step between axis ticks, in terms of scale domain values. For example, a value of ``1`` indicates that ticks should not be less than 1 unit apart. If ``tickMinStep`` is specified, the ``tickCount`` value will be adjusted, if necessary, to enforce the minimum step value.
             tickSize (float): The size in pixels of axis ticks. __Default value:__ ``5``
             tickWidth (float): The width, in pixels, of ticks. __Default value:__ ``1``
@@ -10789,6 +11050,7 @@ class ConfigMethodMixin:
             "tickCount": tickCount,
             "tickDash": tickDash,
             "tickDashOffset": tickDashOffset,
+            "tickEndpoints": tickEndpoints,
             "tickMinStep": tickMinStep,
             "tickSize": tickSize,
             "tickWidth": tickWidth,
@@ -11095,6 +11357,8 @@ class ConfigMethodMixin:
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleColor: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         titleFont: str | UndefinedType = Undefined,
         titleFontSize: float | UndefinedType = Undefined,
@@ -11148,8 +11412,10 @@ class ConfigMethodMixin:
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleColor (str | ExprRef | dict[str, Any]): Legend title color.
             titleFont (str): Legend title font.
             titleFontSize (float): Legend title font size in pixels.
@@ -11203,6 +11469,8 @@ class ConfigMethodMixin:
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleColor": titleColor,
             "titleFont": titleFont,
             "titleFontSize": titleFontSize,
@@ -11287,6 +11555,8 @@ class ConfigMethodMixin:
         symbolType: str | UndefinedType = Undefined,
         tickCount: float | UndefinedType = Undefined,
         title: str | None | UndefinedType = Undefined,
+        titleAlign: Align_T | UndefinedType = Undefined,
+        titleAnchor: TitleAnchor_T | UndefinedType = Undefined,
         titleColor: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         titleFont: str | UndefinedType = Undefined,
         titleFontSize: float | UndefinedType = Undefined,
@@ -11340,8 +11610,10 @@ class ConfigMethodMixin:
             symbolStrokeColor (str | ExprRef | dict[str, Any]): Symbol stroke color. Overrides inherited stroke styling, except when the legend encodes stroke or uses stroke to encode color.
             symbolStrokeWidth (float): Symbol stroke width in pixels. Overrides inherited styling, except when the legend encodes stroke width.
             symbolType (str): Symbol shape. Overrides inherited styling, except when the legend encodes shape.
-            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ ``5``
+            tickCount (float): Desired number of ticks for a quantitative gradient legend. Explicit ``values`` take precedence over this property. __Default value:__ Based on ramp length for logarithmic scales, ``5`` otherwise.
             title (str | None): Title text for the legend. If ``null``, the title is removed.
+            titleAlign (Align_T): Horizontal alignment of the title text around its anchor. This overrides the automatic alignment without moving the anchor. __Default value:__ Follows ``titleAnchor`` for top/bottom titles; ``"left"`` for side titles.
+            titleAnchor (TitleAnchor_T): Position of the title along the legend body. For top and bottom titles, ``"start"``, ``"middle"``, and ``"end"`` place it at the left, center, and right. For left and right titles, they place it at the top, middle, and bottom. ``null`` uses the automatic anchor. __Default value:__ ``"start"`` for top/bottom titles, ``"middle"`` for side titles.
             titleColor (str | ExprRef | dict[str, Any]): Legend title color.
             titleFont (str): Legend title font.
             titleFontSize (float): Legend title font size in pixels.
@@ -11395,6 +11667,8 @@ class ConfigMethodMixin:
             "symbolType": symbolType,
             "tickCount": tickCount,
             "title": title,
+            "titleAlign": titleAlign,
+            "titleAnchor": titleAnchor,
             "titleColor": titleColor,
             "titleFont": titleFont,
             "titleFontSize": titleFontSize,
@@ -11507,7 +11781,7 @@ class ConfigMethodMixin:
             segments (float | ExprRef | dict[str, Any]): The number of segments in the bézier curve. Affects the rendering quality and performance. Use a higher value for a smoother curve. **Default value:** ``101``
             size (float | ExprRef | dict[str, Any]): Stroke width of ``"link"`` and ``"rule"`` marks in pixels, the area of the bounding square of ``"point"`` mark, or the font size of ``"text"`` mark.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -11594,7 +11868,7 @@ class ConfigMethodMixin:
             cursor (str | ExprRef | dict[str, Any]): Mouse cursor shown while the pointer is over the mark. Mark cursor takes precedence over enclosing view cursors. __Default value:__ browser default
             opacity (float | ExprRef | dict[str, Any]): Opacity of the mark. Affects ``fillOpacity`` or ``strokeOpacity``, depending on the ``filled`` property.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -11665,10 +11939,15 @@ class ConfigMethodMixin:
         semanticZoomFraction: float
         | core.ExprRef
         | dict[str, Any]
+        | core.SemanticZoomFractions
         | UndefinedType = Undefined,
         shape: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         size: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         stroke: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        strokeAlign: StrokeAlign_T
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         strokeOpacity: float
         | core.ExprRef
         | dict[str, Any]
@@ -11704,19 +11983,20 @@ class ConfigMethodMixin:
             fillOpacity (float | ExprRef | dict[str, Any]): The fill opacity. Value between ``0`` and ``1``.
             filled (bool): Whether the ``color`` represents the ``fill`` color (``true``) or the ``stroke`` color (``false``).
             geometricZoomBound (float): Enables geometric zooming. The value is the base two logarithmic zoom level where the maximum point size is reached. **Default value:** ``0``
-            inwardStroke (bool | ExprRef | dict[str, Any]): Should the stroke only grow inwards, e.g, the diameter/outline is not affected by the stroke width. Thus, a point that has a zero size has no visible stroke. This allows strokes to be used with geometric zoom, etc. **Default value:** ``false``
+            inwardStroke (bool | ExprRef | dict[str, Any]): The legacy value ``true`` maps to inside and ``false`` maps to center. An explicit or configured ``strokeAlign`` takes precedence.
             minPickingSize (float | ExprRef | dict[str, Any]): The minimum picking size invisibly increases the stroke width or point diameter of marks when pointing them with the mouse cursor, making it easier to select them. The valus is the minimum size in pixels. **Default value:** ``3.0`` for ``"link"`` and ``2.0`` for ``"point"``
             opacity (float | ExprRef | dict[str, Any]): Opacity of the mark. Affects ``fillOpacity`` or ``strokeOpacity``, depending on the ``filled`` property.
             sampleFacetPadding (float): Additional padding used by sample facets. **Default value:** ``0.1``
             semanticScore (float | ExprRef | dict[str, Any]): The semantic score used by semantic zooming in the point mark. This is primarily intended for internal use. **Default value:** ``0``
-            semanticZoomFraction (float | ExprRef | dict[str, Any]): TODO **Default value:** ``0.02``
+            semanticZoomFraction (float | ExprRef | dict[str, Any] | SemanticZoomFractions): Fraction of points to display at the initial zoom, ranked by semantic score. A number or expression sets the baseline fraction and admits points that match an active appearance selection. The object form lets you set separate baseline and selected fractions. __Default value:__ ``0.02``
             shape (str | ExprRef | dict[str, Any]): One of ``"circle"``, ``"square"``, ``"cross"``, ``"x"``, ``"+"``, ``"diamond"``, ``"triangle-up"``, ``"triangle-down"``, ``"triangle-right"``, ``"triangle-left"``, ``"tick-up"``, ``"tick-down"``, ``"tick-right"``, or ``"tick-left"``. The ``"x"`` and ``"+"`` shapes are stroke-only and use ``strokeWidth`` for their line thickness. **Default value:** ``"circle"``
             size (float | ExprRef | dict[str, Any]): Stroke width of ``"link"`` and ``"rule"`` marks in pixels, the area of the bounding square of ``"point"`` mark, or the font size of ``"text"`` mark.
             stroke (str | ExprRef | dict[str, Any]): The stroke color
+            strokeAlign (StrokeAlign_T | ExprRef | dict[str, Any]): Place the point border inside, centered on, or outside its fill contour. Defaults to center. Stroke-only ``x`` and ``+`` shapes ignore alignment.
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -11748,6 +12028,7 @@ class ConfigMethodMixin:
             "shape": shape,
             "size": size,
             "stroke": stroke,
+            "strokeAlign": strokeAlign,
             "strokeOpacity": strokeOpacity,
             "strokeWidth": strokeWidth,
             "style": style,
@@ -11797,6 +12078,13 @@ class ConfigMethodMixin:
         }
         defined = {key: item for key, item in defined.items() if item is not Undefined}
         return self._configure_nested("range", value, **defined)  # type: ignore[attr-defined, no-any-return]
+
+    def configure_raster(
+        self,
+        value: dict[str, Any],
+    ) -> Self:
+        """Return a chart with ``raster`` config updated."""
+        return self._configure_property("raster", value)  # type: ignore[attr-defined, no-any-return]
 
     def configure_rect(
         self,
@@ -11919,7 +12207,7 @@ class ConfigMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -12051,7 +12339,7 @@ class ConfigMethodMixin:
             strokeOpacity (float | ExprRef | dict[str, Any]): The stroke opacity. Value between ``0`` and ``1``.
             strokeWidth (float | ExprRef | dict[str, Any]): The stroke width in pixels.
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2 (float | ExprRef | dict[str, Any]): The secondary position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
@@ -12153,9 +12441,9 @@ class ConfigMethodMixin:
         | core.SchemeParams
         | SchemeParamsKwds
         | UndefinedType = Undefined,
-        padding: float | UndefinedType = Undefined,
-        paddingInner: float | UndefinedType = Undefined,
-        paddingOuter: float | UndefinedType = Undefined,
+        padding: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingInner: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        paddingOuter: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         quantitative: dict[str, Any] | UndefinedType = Undefined,
         quantitativeColorScheme: str
         | core.SchemeParams
@@ -12163,10 +12451,17 @@ class ConfigMethodMixin:
         | UndefinedType = Undefined,
         range: Sequence[float | str | core.ExprRef | dict[str, Any]]
         | str
+        | core.ExprRef
+        | dict[str, Any]
         | UndefinedType = Undefined,
         reverse: bool | UndefinedType = Undefined,
         round: bool | UndefinedType = Undefined,
-        scheme: str | core.SchemeParams | SchemeParamsKwds | UndefinedType = Undefined,
+        scheme: str
+        | core.SchemeParams
+        | SchemeParamsKwds
+        | core.ExprRef
+        | dict[str, Any]
+        | UndefinedType = Undefined,
         type: ScaleType_T | UndefinedType = Undefined,
         viewport: Sequence[float] | None | UndefinedType = Undefined,
         zero: bool | UndefinedType = Undefined,
@@ -12199,15 +12494,15 @@ class ConfigMethodMixin:
             numberingOffset (float): The offset added to data values when formatting tick labels on index and locus scales. This property does not transform data values. __Default value:__ ``0``
             ordinal (dict[str, Any]): Defaults for ordinal scales.
             ordinalColorScheme (str | SchemeParams | SchemeParamsKwds): Default color scheme for ordinal color scales.
-            padding (float): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
-            paddingInner (float): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
-            paddingOuter (float): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
+            padding (float | ExprRef | dict[str, Any]): For Vega-Lite continuous scales, expands the scale domain to accommodate the specified number of pixels on each of the scale range. The scale range must represent pixels for this parameter to function as intended. Padding adjustment is performed prior to all other adjustments, including the effects of the ``zero``, ``nice``, ``domainMin``, and ``domainMax`` properties. For Vega-Lite band scales, shortcut for setting ``paddingInner`` and ``paddingOuter`` to the same value. For Vega-Lite point scales, alias for ``paddingOuter``. Band and index scales accept expressions. When any padding value is an expression, explicit ``paddingInner`` and ``paddingOuter`` override ``padding``. __Default value:__ For continuous scales, derived from the Vega-Lite scale config's ``continuousPadding``. For band and point scales, see ``paddingInner`` and ``paddingOuter``. By default, Vega-Lite sets padding such that width/height = number of unique values * step.
+            paddingInner (float | ExprRef | dict[str, Any]): The inner padding (spacing) within each band step of band scales, as a fraction of the step size. This value must lie in the range [0,1]. For point scale, this property is invalid as point scales do not have internal band widths (only step sizes between bands). Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingInner``.
+            paddingOuter (float | ExprRef | dict[str, Any]): The outer padding (spacing) at the ends of the range of band and point scales, as a fraction of the step size. This value must lie in the range [0,1]. Band and index scales accept expressions. __Default value:__ derived from the Vega-Lite scale config's ``bandPaddingOuter`` for band scales and ``pointPadding`` for point scales. By default, Vega-Lite sets outer padding such that width/height = number of unique values * step.
             quantitative (dict[str, Any]): Defaults for quantitative scales.
             quantitativeColorScheme (str | SchemeParams | SchemeParamsKwds): Default color scheme for quantitative color scales when no named range such as ``"heatmap"`` or ``"ramp"`` applies.
-            range (Sequence[float | str | ExprRef | dict[str, Any]] | str): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
+            range (Sequence[float | str | ExprRef | dict[str, Any]] | str | ExprRef | dict[str, Any]): The range of the scale. One of: - A string indicating a pre-defined named scale range from Vega-Lite (e.g., example, ``"symbol"``, or ``"diverging"``). - For Vega-Lite continuous scales, two-element array indicating minimum and maximum values, or an array with more than two entries for specifying a Vega-Lite piecewise scale. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For Vega-Lite discrete and Vega-Lite discretizing scales, an array of desired output values. Array elements may also be expression references, which use the parameter scope of the view that owns the scale resolution. - For ordinal scales, an expression reference that returns a non-empty array of strings or finite numbers. The expression uses the same parameter scope as range entry expressions. __Notes:__ 1) For color scales you can also specify a color ``scheme`` instead of ``range``. 2) Any directly specified ``range`` for ``x`` and ``y`` channels will be ignored. Range can be customized via the view's corresponding Vega-Lite size (``width`` and ``height``).
             reverse (bool): If true, reverses the order of the scale range. __Default value:__ ``false``.
             round (bool): If ``true``, rounds numeric output values to integers. This can be helpful for snapping to the pixel grid. __Default value:__ ``false``.
-            scheme (str | SchemeParams | SchemeParamsKwds): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. For the full list of supported schemes, please refer to the Vega Scheme reference.
+            scheme (str | SchemeParams | SchemeParamsKwds | ExprRef | dict[str, Any]): A string indicating a color Vega-Lite scheme name (e.g., ``"category10"`` or ``"blues"``) or a Vega-Lite scheme parameter object. Discrete color schemes may be used with Vega-Lite discrete or Vega-Lite discretizing scales. Continuous color schemes are intended for use with color scales. An expression reference can return the scheme name. The expression uses the parameter scope of the view that owns the scale resolution. For the full list of supported schemes, please refer to the Vega Scheme reference.
             type (ScaleType_T): The type of scale. GenomeSpy follows the Vega-Lite scale model; the links below refer to the Vega-Lite documentation: 1) **Continuous Scales** -- mapping continuous domains to continuous output ranges (``"linear"``, ``"pow"``, ``"sqrt"``, ``"symlog"``, ``"log"``, ``"time"``, ``"utc"``). 2) **Discrete Scales** -- mapping discrete domains to discrete (``"ordinal"``) or continuous (``"band"`` and ``"point"``) output ranges. 3) **Discretizing Scales** -- mapping continuous domains to discrete output ranges ``"bin-ordinal"``, ``"quantile"``, ``"quantize"`` and ``"threshold"``. GenomeSpy also provides index and locus scales for sequence and genomic coordinates. __Default value:__ please see the Vega-Lite scale type table.
             viewport (Sequence[float] | None): Initial and reset scale viewport for positional band or point scales, expressed as a half-open rank interval. Fractional endpoints allow smooth navigation. Intervals narrower than one category expand around their midpoint to span one category. The categorical domain retains its membership and order. Categorical zoom uses boolean ``zoom`` and is bounded by the full domain. This scale viewport differs from a layout viewport, which scrolls already-laid-out content using ``viewportWidth`` or ``viewportHeight``. __Default value:__ ``null``, fitting all categories.
             zero (bool): If ``true``, ensures that a zero baseline value is included in the scale domain. __Default value:__ ``true`` for x and y channels if the quantitative field is not binned and no custom ``domain`` is provided; ``false`` otherwise. __Note:__ Log scales do not support ``zero``.
@@ -12285,6 +12580,8 @@ class ConfigMethodMixin:
         cursor: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         dx: float | UndefinedType = Undefined,
         dy: float | UndefinedType = Undefined,
+        fill: str | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
+        fillOpacity: float | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         fitToBand: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         flushX: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
         flushY: bool | core.ExprRef | dict[str, Any] | UndefinedType = Undefined,
@@ -12359,6 +12656,8 @@ class ConfigMethodMixin:
             cursor (str | ExprRef | dict[str, Any]): Mouse cursor shown while the pointer is over the mark. Mark cursor takes precedence over enclosing view cursors. __Default value:__ browser default
             dx (float): The horizontal offset between the text and its anchor point, in pixels. Applied after the rotation by ``angle``.
             dy (float): The vertical offset between the text and its anchor point, in pixels. Applied after the rotation by ``angle``.
+            fill (str | ExprRef | dict[str, Any]): The fill color.
+            fillOpacity (float | ExprRef | dict[str, Any]): The fill opacity. Value between ``0`` and ``1``.
             fitToBand (bool | ExprRef | dict[str, Any]): If true, sets the secondary positional channel that allows the text to be squeezed (see the ``squeeze`` property). Can be used when: 1) ``"band"``, ``"index"``, or ``"locus"`` scale is being used and 2) only the primary positional channel is specified. Expressions are evaluated when the mark is initialized and cannot change reactively. **Default value:** ``false``
             flushX (bool | ExprRef | dict[str, Any]): If true, the text is kept inside the viewport when the range of ``x`` and ``x2`` intersect the viewport.
             flushY (bool | ExprRef | dict[str, Any]): If true, the text is kept inside the viewport when the range of ``y`` and ``y2`` intersect the viewport.
@@ -12373,7 +12672,7 @@ class ConfigMethodMixin:
             squeeze (bool | ExprRef | dict[str, Any]): If the ``squeeze`` property is true and secondary positional channels (``x2`` and/or ``y2``) are used, the text is scaled to fit mark's width and/or height. **Default value:** ``true``
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
             text (Scalar_T | ExprRef | dict[str, Any]): The text to display. The format of numeric data can be customized by setting a format specifier to channel definition's ``format`` property. **Default value:** ``""``
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             viewportEdgeFadeDistanceBottom (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceBottom`` property.
             viewportEdgeFadeDistanceLeft (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceLeft`` property.
             viewportEdgeFadeDistanceRight (float | ExprRef | dict[str, Any]): Schema-defined ``viewportEdgeFadeDistanceRight`` property.
@@ -12403,6 +12702,8 @@ class ConfigMethodMixin:
             "cursor": cursor,
             "dx": dx,
             "dy": dy,
+            "fill": fill,
+            "fillOpacity": fillOpacity,
             "fitToBand": fitToBand,
             "flushX": flushX,
             "flushY": flushY,
@@ -12498,7 +12799,7 @@ class ConfigMethodMixin:
             strokeDashOffset (float): An offset for the stroke dash pattern. **Default value:** ``0``
             style (str | Sequence[str]): Named style reference(s) resolved from ``config.style``. If an array is provided, later styles override earlier ones.
             thickness (float): The thickness of the tick mark in pixels. Equivalent to the ``size`` of the underlying rule mark. **Default value:** ``1``
-            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use.
+            tooltip (HandledTooltip | HandledTooltipKwds | None | Literal[False]): Tooltip handler. If ``false``, no tooltip is shown but the mark remains available for renderer picking and mark interactions. If ``null``, no tooltip is shown and the mark is excluded from picking unless its view declares a point selection; a point selection overrides this picking opt-out. If string, specifies the tooltip handler to use. Raster marks with scaled colors show cell tooltips by default. Packed RGBA images (``color.scale: null``) need an explicit handler for tooltips. For raster marks, ``null`` always disables picking. The handler receives the hovered cell's raw fields and tile attributes.
             x (float | ExprRef | dict[str, Any]): Position on the x axis.
             x2Offset (float | ExprRef | dict[str, Any]): Offset of the ``x2`` coordinate in logical pixels. When ``x2`` is implicit, it inherits ``xOffset`` unless this property is specified. **Default value:** inherited from ``xOffset`` for an implicit ``x2``, otherwise ``0``
             xOffset (float | ExprRef | dict[str, Any]): Offset of the ``x`` coordinate in logical pixels. **Default value:** ``0``
@@ -12882,7 +13183,9 @@ class TransformMethodMixin:
             | core.CollectParams
             | core.ValuesParams
             | core.BranchParams
+            | core.PublishParams
             | core.CoverageParams
+            | core.CategoricalCoverageParams
             | core.CoordinateLookupParams
             | core.CrossParams
             | core.Displace1DParams
@@ -12899,13 +13202,15 @@ class TransformMethodMixin:
             | core.FlattenCigarParams
             | core.FlattenSequenceParams
             | core.IdentifierParams
+            | core.JoinAggregateParams
             | core.LinearizeGenomicCoordinateParams
             | core.MeasureTextParams
             | core.TruncateTextParams
             | core.PackLegendLabelsParams
             | core.MergeFacetsParams
             | core.PileupParams
-            | core.ProjectParams
+            | core.ProjectFieldsParams
+            | core.ProjectExcludeParams
             | core.RegexExtractParams
             | core.RegexFoldParams
             | core.SampleParams
@@ -12918,11 +13223,29 @@ class TransformMethodMixin:
         """Add a ``branch`` transform.
 
         Args:
-            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | CoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): Side transforms in the same parameter scope as the owning view.
+            transform (Sequence[IndexDendrogramParams | dict[str, Any] | SiblingOrderedDendrogramParams | ExplicitlyOrderedDendrogramParams | AlignmentMismatchesParams | AggregateParams | CollectParams | ValuesParams | BranchParams | PublishParams | CoverageParams | CategoricalCoverageParams | CoordinateLookupParams | CrossParams | Displace1DParams | Displace2DParams | FlattenDelimitedParams | FormulaParams | LookupParams | ExprFilterParams | SelectionFilterParams | AxisLabelLayoutParams | FilterScoredLabelsParams | FlattenParams | FlattenCompressedExonsParams | FlattenCigarParams | FlattenSequenceParams | IdentifierParams | JoinAggregateParams | LinearizeGenomicCoordinateParams | MeasureTextParams | TruncateTextParams | PackLegendLabelsParams | MergeFacetsParams | PileupParams | ProjectFieldsParams | ProjectExcludeParams | RegexExtractParams | RegexFoldParams | SampleParams | SetIntersectionParams | StackParams | WindowParams]): Side transforms in the same parameter scope as the owning view.
             description (str): A description of the transform step. Can be used for documentation and agent context.
         """
         _transform: dict[str, Any] = {"type": "branch"}
         _transform["transform"] = transform
+        if description is not Undefined:
+            _transform["description"] = description
+        return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
+
+    def transform_publish(
+        self,
+        *,
+        dataset: str,
+        description: str | UndefinedType = Undefined,
+    ) -> Self:
+        """Add a ``publish`` transform.
+
+        Args:
+            dataset (str): Names the current rows as a read-only dataset in this view. Later lookups and descendant views can read the table by name. The input must be an eager, unpartitioned table.
+            description (str): A description of the transform step. Can be used for documentation and agent context.
+        """
+        _transform: dict[str, Any] = {"type": "publish"}
+        _transform["dataset"] = dataset
         if description is not Undefined:
             _transform["description"] = description
         return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
@@ -12949,7 +13272,7 @@ class TransformMethodMixin:
             asChrom (str): The output field for the chromosome. **Default:** Same as ``chrom``
             asEnd (str): The output field for the end coordinate. **Default:** Same as ``end``
             asStart (str): The output field for the start coordinate. **Default:** Same as ``start``
-            chrom (Field_T): An optional chromosome field that is passed through. TODO: groupby
+            chrom (Field_T): The optional chromosome field for grouping intervals by chromosome.
             description (str): A description of the transform step. Can be used for documentation and agent context.
             weight (Field_T): A field representing an optional weight for the segment. Can be used with copy ratios, for example.
         """
@@ -12970,6 +13293,50 @@ class TransformMethodMixin:
             _transform["description"] = description
         if weight is not Undefined:
             _transform["weight"] = weight
+        return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
+
+    def transform_categorical_coverage(
+        self,
+        *,
+        category: Field_T,
+        end: Field_T,
+        start: Field_T,
+        as_: Sequence[str] | UndefinedType = Undefined,
+        asChrom: str | UndefinedType = Undefined,
+        asEnd: str | UndefinedType = Undefined,
+        asStart: str | UndefinedType = Undefined,
+        chrom: Field_T | UndefinedType = Undefined,
+        description: str | UndefinedType = Undefined,
+    ) -> Self:
+        """Add a ``categoricalCoverage`` transform.
+
+        Args:
+            category (Field_T): The input field containing a string, boolean, or finite numeric category. Use null for uncalled intervals.
+            end (Field_T): The field representing the end coordinate of the segment (exclusive).
+            start (Field_T): The field representing the start coordinate of the segment (inclusive).
+            as\\_ (Sequence[str]): Output names for the category, count, and total, in that order. All output names must be distinct and nonempty. ``__uniqueId`` is reserved. __Default value:__ ``["category", "count", "total"]``
+            asChrom (str): The output field for the chromosome. **Default:** Same as ``chrom``
+            asEnd (str): The output field for the end coordinate. **Default:** Same as ``end``
+            asStart (str): The output field for the start coordinate. **Default:** Same as ``start``
+            chrom (Field_T): The optional chromosome field for grouping intervals by chromosome.
+            description (str): A description of the transform step. Can be used for documentation and agent context.
+        """
+        _transform: dict[str, Any] = {"type": "categoricalCoverage"}
+        _transform["category"] = category
+        _transform["end"] = end
+        _transform["start"] = start
+        if as_ is not Undefined:
+            _transform["as"] = as_
+        if asChrom is not Undefined:
+            _transform["asChrom"] = asChrom
+        if asEnd is not Undefined:
+            _transform["asEnd"] = asEnd
+        if asStart is not Undefined:
+            _transform["asStart"] = asStart
+        if chrom is not Undefined:
+            _transform["chrom"] = chrom
+        if description is not Undefined:
+            _transform["description"] = description
         return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
 
     def transform_coordinate_lookup(
@@ -13100,14 +13467,14 @@ class TransformMethodMixin:
         Args:
             height (float | Field_T | ExprRef | dict[str, Any]): Collision height in logical pixels, including any desired vertical spacing. A number or expression supplies one value for all rows; a field supplies per-row values. Values must be non-negative. Setting either collision dimension to zero disables displacement for that row.
             width (float | Field_T | ExprRef | dict[str, Any]): Collision width in logical pixels, including any desired horizontal spacing. A number or expression supplies one value for all rows; a field supplies per-row values. Values must be non-negative. Setting either collision dimension to zero disables displacement for that row.
-            x (Field_T): Field containing the anchor value mapped through the view's x scale.
-            y (Field_T): Field containing the anchor value mapped through the view's y scale.
+            x (Field_T): Field containing the x anchor, or the column in a triangle projection.
+            y (Field_T): Field containing the y anchor, or the row in a triangle projection.
             anchorHeight (float | Field_T | ExprRef | dict[str, Any]): Height in logical pixels of an obstacle centered on the anchor. A number or expression supplies one value for all rows; a field supplies per-row values. Setting either anchor dimension to zero disables the obstacle for that row. __Default value:__ ``0``
             anchorWidth (float | Field_T | ExprRef | dict[str, Any]): Width in logical pixels of an obstacle centered on the anchor. A number or expression supplies one value for all rows; a field supplies per-row values. Setting either anchor dimension to zero disables the obstacle for that row. __Default value:__ ``0``
             animationHalfLife (float | ExprRef | dict[str, Any]): Easing half-life in milliseconds for displayed offsets as they approach their solved positions. Larger values make label motion slower without changing the placement. An expression can adjust the speed while the visualization is running. Must be positive and finite. __Default value:__ ``120``
             as\\_ (Sequence[str]): Names of the output fields for signed horizontal and vertical pixel offsets. Positive values move right and down, respectively. Neither name may overwrite ``key``. __Default value:__ ``["xDisplacement", "yDisplacement"]``
             description (str): A description of the transform step. Can be used for documentation and agent context.
-            key (Field_T): Field containing a unique string or finite numeric identifier. Use a key to preserve placement when upstream transforms replace, filter, or reorder rows. Without a key, placement state follows row object identity.
+            key (Field_T): Field containing a unique string or finite numeric identifier. Matching keys retain progressive placement across upstream data updates.
         """
         _transform: dict[str, Any] = {"type": "displace2d"}
         _transform["height"] = height
@@ -13234,7 +13601,7 @@ class TransformMethodMixin:
         | core.InlineData
         | core.NamedData
         | core.DynamicCallbackData
-        | core.LazyData
+        | core.LookupAxisGenomeInput
         | core.LookupSelfInput,
         key: Field_T | Sequence[Field_T],
         as_: Sequence[str] | UndefinedType = Undefined,
@@ -13246,7 +13613,7 @@ class TransformMethodMixin:
         """Add a ``lookup`` transform.
 
         Args:
-            from\\_ (UrlData | dict[str, Any] | InlineData | NamedData | DynamicCallbackData | LazyData | LookupSelfInput): The non-lazy data source that provides the lookup table, or the current input data.
+            from\\_ (UrlData | dict[str, Any] | InlineData | NamedData | DynamicCallbackData | LookupAxisGenomeInput | LookupSelfInput): The lookup table can use eager data, the full assembly from ``axisGenome``, or the current input data.
             key (Field_T | Sequence[Field_T]): The key field or fields in the lookup table. When multiple fields are provided, they form a composite key.
             as\\_ (Sequence[str]): Output field names. Defaults to ``values``. Requires an explicit ``values`` array.
             default (Any): Value written when no side-input row matches. __Default value:__ ``null``
@@ -13559,6 +13926,36 @@ class TransformMethodMixin:
             _transform["description"] = description
         return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
 
+    def transform_joinaggregate(
+        self,
+        *,
+        ops: Sequence[AggregateOp_T],
+        as_: Sequence[str | None] | UndefinedType = Undefined,
+        description: str | UndefinedType = Undefined,
+        fields: Sequence[Field_T | None] | UndefinedType = Undefined,
+        groupby: Sequence[Field_T] | UndefinedType = Undefined,
+    ) -> Self:
+        """Add a ``joinaggregate`` transform.
+
+        Args:
+            ops (Sequence[AggregateOp_T]): Aggregate operations to calculate. Entries align with ``fields`` and ``as``.
+            as\\_ (Sequence[str | None]): Output field names. A missing or ``null`` entry uses the operation and field name joined with an underscore, such as ``sum_score``. Operations without a field use only the operation name, such as ``count``.
+            description (str): A description of the transform step. Can be used for documentation and agent context.
+            fields (Sequence[Field_T | None]): Input fields for operations that use a field. Use ``null`` for operations such as ``count`` that do not use one.
+            groupby (Sequence[Field_T]): Fields that divide the input into independent window partitions.
+        """
+        _transform: dict[str, Any] = {"type": "joinaggregate"}
+        _transform["ops"] = ops
+        if as_ is not Undefined:
+            _transform["as"] = as_
+        if description is not Undefined:
+            _transform["description"] = description
+        if fields is not Undefined:
+            _transform["fields"] = fields
+        if groupby is not Undefined:
+            _transform["groupby"] = groupby
+        return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
+
     def transform_linearize_genomic_coordinate(
         self,
         *,
@@ -13796,23 +14193,28 @@ class TransformMethodMixin:
     def transform_project(
         self,
         *,
-        fields: Sequence[Field_T],
         as_: Sequence[str] | UndefinedType = Undefined,
         description: str | UndefinedType = Undefined,
+        exclude: Sequence[str] | UndefinedType = Undefined,
+        fields: Sequence[Field_T] | UndefinedType = Undefined,
     ) -> Self:
         """Add a ``project`` transform.
 
         Args:
-            fields (Sequence[Field_T]): The fields to be projected.
             as\\_ (Sequence[str]): New names for the projected fields. If omitted, the names of the source fields are used.
             description (str): A description of the transform step. Can be used for documentation and agent context.
+            exclude (Sequence[str]): Top-level column names to remove. Names are literal, and names absent from the input are ignored.
+            fields (Sequence[Field_T]): The fields to be projected.
         """
         _transform: dict[str, Any] = {"type": "project"}
-        _transform["fields"] = fields
         if as_ is not Undefined:
             _transform["as"] = as_
         if description is not Undefined:
             _transform["description"] = description
+        if exclude is not Undefined:
+            _transform["exclude"] = exclude
+        if fields is not Undefined:
+            _transform["fields"] = fields
         return self._append_transform(_transform)  # type: ignore[attr-defined, no-any-return]
 
     def transform_regex_extract(
@@ -13925,7 +14327,7 @@ class TransformMethodMixin:
         cardinality: float | UndefinedType = Undefined,
         description: str | UndefinedType = Undefined,
         field: Field_T | UndefinedType = Undefined,
-        offset: Literal["zero", "center", "normalize", "information"]
+        offset: Literal["zero", "center", "diverging", "normalize", "information"]
         | UndefinedType = Undefined,
         sort: core.CompareParams | CompareParamsKwds | UndefinedType = Undefined,
     ) -> Self:
@@ -13938,7 +14340,7 @@ class TransformMethodMixin:
             cardinality (float): Cardinality, e.g., the number if distinct bases or amino acids. Used for information content calculation when the offset is ``"information"``. **Default:** ``4``
             description (str): A description of the transform step. Can be used for documentation and agent context.
             field (Field_T): The field to stack. If no field is defined, a constant value of one is assumed.
-            offset (Literal['zero', 'center', 'normalize', 'information']): How to offset the values in a stack. ``"zero"`` (default) starts stacking at 0. ``"center"`` centers the values around zero. ``"normalize"`` computes intra-stack percentages and normalizes the values to the range of ``[0, 1]``. ``"information"`` computes a layout for a sequence logo. The total height of the stack reflects the group's information content.
+            offset (Literal['zero', 'center', 'diverging', 'normalize', 'information']): How to offset the values in a stack. ``"zero"`` (default) starts stacking at 0. ``"center"`` centers the values around zero. ``"diverging"`` stacks positive values above zero and negative values below it. ``"normalize"`` computes intra-stack percentages and normalizes the values to the range of ``[0, 1]``. ``"information"`` computes a layout for a sequence logo. The total height of the stack reflects the group's information content.
             sort (CompareParams | CompareParamsKwds): The sort order of data in each stack.
         """
         _transform: dict[str, Any] = {"type": "stack"}
@@ -13976,9 +14378,9 @@ class TransformMethodMixin:
 
         Args:
             ops (Sequence[WindowOp_T]): Window and aggregate operations to calculate. Entries align with ``fields``, ``params``, and ``as``.
-            as\\_ (Sequence[str | None]): Output field names. A missing or ``null`` entry uses the operation and field name joined with an underscore, such as ``sum_score``. Operations without a field use only the operation name, such as ``rank``.
+            as\\_ (Sequence[str | None]): Output field names. A missing or ``null`` entry uses the operation and field name joined with an underscore, such as ``sum_score``. Operations without a field use only the operation name, such as ``count``.
             description (str): A description of the transform step. Can be used for documentation and agent context.
-            fields (Sequence[Field_T | None]): Input fields for operations that use a field. Use ``null`` for operations such as ``rank`` and ``count`` that do not use one.
+            fields (Sequence[Field_T | None]): Input fields for operations that use a field. Use ``null`` for operations such as ``count`` that do not use one.
             frame (Sequence[float | None]): Inclusive offsets from the current sorted row that define the window. ``null`` leaves the corresponding side unbounded. __Default value:__ ``[null, 0]``
             groupby (Sequence[Field_T]): Fields that divide the input into independent window partitions.
             ignorePeers (bool): Use row offsets without expanding frame boundaries to include sorted rows with equal values. __Default value:__ ``false``
