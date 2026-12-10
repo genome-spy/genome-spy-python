@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Support Scanpy 1.13 on Python 3.13 and newer.
+- Add Python gallery examples for MERFISH spatial transcriptomics, ChromHMM
+  and Epilogos at Gata4, and the SELL promoter–enhancer Hi-C contact.
 
 ## [0.11.0] - 2026-12-09
 
