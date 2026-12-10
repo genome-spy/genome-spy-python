@@ -2359,3 +2359,59 @@ def test_stylesheet_makes_the_specification_panel_scrollable() -> None:
     assert copy_rule is not None, "no specification copy-button rule"
     assert "position: absolute" in copy_rule.group(1)
     assert "right:" in copy_rule.group(1)
+
+
+def test_epilogos_joins_pooled_background_to_viewport_state_counts() -> None:
+    from docs.examples.chromhmm_epilogos import chart
+
+    spec = chart.to_dict()
+    assert spec["transform"][-1] == {"type": "publish", "dataset": "background"}
+    tracks = spec["vconcat"][0]
+    assert tracks["data"]["lazy"]["type"] == "bigbed"
+    summary, profiles = tracks["vconcat"]
+    coverage, lookup, *_, stack = summary["transform"]
+    assert coverage["type"] == "categoricalCoverage"
+    assert lookup["from"] == {"name": "background"}
+    assert stack["field"] == "s1" and stack["offset"] == "diverging"
+    assert profiles["encoding"]["y"]["scale"]["gapPositions"] == {
+        "expr": "tissueBoundaries"
+    }
+
+
+def test_merfish_brushes_keep_published_selection_and_section_baseline() -> None:
+    from docs.examples.mouse_brain_cell_atlas import chart
+
+    scatter, summaries = chart.to_dict()["vconcat"]
+    for panel in scatter["hconcat"]:
+        predicates = panel["predicates"]["highlighted"]["and"]
+        assert {p["param"] for p in predicates if p.get("project") == "source"} == {
+            "expressionBrush",
+            "tissueBrush",
+        }
+    selection = summaries["transform"][0]["transform"]
+    assert selection[-1] == {"type": "publish", "dataset": "selectedCells"}
+    assert selection[-2]["transform"][-1]["dataset"] == "selectedRegionCounts"
+    subclasses, regions = summaries["hconcat"]
+    assert subclasses["data"] == {"name": "selectedCells"}
+    assert "data" not in regions
+    assert regions["transform"][1]["default"] == 0
+
+
+def test_sell_contact_annotations_inherit_contacts_instead_of_hic_tiles() -> None:
+    from docs.examples.sell_promoter_enhancer import chart
+
+    spec = chart.to_dict()
+    contact_map, tracks = spec["vconcat"]
+    tiles, contacts = contact_map["layer"]
+    source = tiles["data"]["lazy"]
+    assert source["type"] == "hic" and source["normalization"] == "KR"
+    assert contact_map["projection"] == "triangle"
+    assert tiles["layer"][0]["mark"] == "raster"
+    assert tiles["layer"][1]["projection"] is None
+    assert "data" not in contacts and "data" not in contact_map
+    rows = spec["datasets"][spec["data"]["name"]]
+    assert {row["label"] for row in rows} == {"SELL", "SELP-FIRRM", "SLC19A2-F5"}
+    assert tracks["annotate"][0]["transform"][0]["fields"] == ["_anchors"]
+    assert all(
+        track["data"]["lazy"]["type"] == "bigwig" for track in tracks["vconcat"][:2]
+    )

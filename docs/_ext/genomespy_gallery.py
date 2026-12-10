@@ -174,6 +174,18 @@ GALLERY_CARD_LABELS = {
         "PISA interaction matrix",
         "Drosophila sog enhancer · dm6",
     ),
+    "chromhmm_epilogos": (
+        "ChromHMM and Epilogos at Gata4",
+        "66 mouse fetal ENCODE profiles · mm10",
+    ),
+    "mouse_brain_cell_atlas": (
+        "Mouse Brain Cell Atlas with MERFISH",
+        "Allen Brain Cell Atlas · section 38",
+    ),
+    "sell_promoter_enhancer": (
+        "SELL promoter–enhancer contact",
+        "GM12878 Hi-C and histone signals · hg19",
+    ),
     "cytobands": ("Chromosome ideogram", "Human cytobands · hg38"),
     "copy_number": (
         "Allele-specific copy-number profile",
