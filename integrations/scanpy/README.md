@@ -206,7 +206,7 @@ plot family and shared behavior. Classes keep distinct fixture setups local to
 their test section. The workflow notebook checks stay in their own module.
 
 Tests live under `tests/integrations/scanpy/`. Ordinary PRs run fast Python checks
-against Scanpy 1.11.5 and 1.12.4, plus browser smoke checks. Main and releases
+against Scanpy 1.11.5, 1.12.6, and 1.13.0, plus browser smoke checks. Main and releases
 add Python reference comparisons, the supported Python matrix and both workflow
 notebooks. `full_scanpy` enables those Python and notebook checks manually.
 

@@ -431,7 +431,8 @@ class TestHvg:
             (sc.pl, "highly_variable_genes"),
             (sc.pl, "filter_genes_dispersion"),
         ]:
-            monkeypatch.setattr(owner, name, forbidden)
+            if hasattr(owner, name):
+                monkeypatch.setattr(owner, name, forbidden)
         monkeypatch.setattr(AnnData, "X", property(forbidden))
         try:
             assert gsc.pl.highly_variable_genes(backed, show=False) is not None

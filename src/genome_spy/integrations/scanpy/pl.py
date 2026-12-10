@@ -16,6 +16,7 @@ from genome_spy.integrations.scanpy._guards import (
     _check_kwargs,
     _check_point_options,
     _require_scanpy,
+    _scanpy_frameon,
 )
 
 if TYPE_CHECKING:
@@ -286,7 +287,7 @@ def _embedding(
         count=len(prepared.panels),
         width=width,
         height=height,
-        frameon=sc.settings._frameon if frameon is None else frameon,
+        frameon=_scanpy_frameon(sc) if frameon is None else frameon,
         legend_loc=legend_loc,
         colorbar_loc=colorbar_loc,
         legend_fontsize=legend_fontsize,
@@ -445,7 +446,7 @@ def scatter(
         cmap=color_map,
         title=title,
     )
-    show_frame = sc.settings._frameon if frameon is None else frameon
+    show_frame = _scanpy_frameon(sc) if frameon is None else frameon
 
     # Scanpy retains the frame and numeric ticks for direct x/y plots.
     if basis is None or x is not None or y is not None:
@@ -633,7 +634,7 @@ def embedding_density(
         count=len(prepared.panels),
         width=width,
         height=height,
-        frameon=sc.settings._frameon
+        frameon=_scanpy_frameon(sc)
         if kwargs.get("frameon") is None
         else kwargs["frameon"],
         legend_loc="right margin",
@@ -2903,7 +2904,7 @@ def paga(
             dashed_table,
             fontsize=fontsize,
             fontweight=fontweight,
-            frameon=sc.settings._frameon if frameon is None else frameon,
+            frameon=_scanpy_frameon(sc) if frameon is None else frameon,
             title=title,
             hover=hover,
             zoom=zoom,

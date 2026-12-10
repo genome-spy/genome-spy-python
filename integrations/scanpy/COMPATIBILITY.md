@@ -493,8 +493,8 @@ point appearance, draw order and guide placement use the reviewed native style.
 pip install --upgrade 'genome-spy-python[scanpy]'
 ```
 
-The integration supports **Scanpy >=1.11.5,<1.13**. Older versions, 1.13 and
-prereleases raise an actionable error at the plotting call. Importing either genome_spy or
+The integration supports **Scanpy >=1.11.5,<1.14**. Versions outside that range
+and prereleases raise an actionable error at the plotting call. Importing either genome_spy or
 genome_spy.integrations.scanpy does not import Scanpy, AnnData, NumPy, pandas, SciPy,
 Matplotlib, or PyArrow. The scientific dependencies load when plotting.
 
@@ -517,6 +517,16 @@ also recorded in the reference manifest.
   work. No replacement layout or monkey patch is applied.
 - The new `dogplot` Easter egg is outside the plotting integration. `violin`'s
   changed `multi_panel` default does not affect the currently unsupported family.
+
+### Scanpy 1.13 differences
+
+- Scanpy 1.13 requires Python 3.13 or newer. Compatibility checks use its
+  default ScanpyV1 preset.
+- Embeddings, scatter, and PAGA honor the frame setting from
+  `scanpy.set_figure_params(frameon=...)` on all supported versions.
+- GenomeSpy retains its existing plotting aliases and PAGA `random_state`
+  option. The new `rng` and multi-color PAGA `ncols` options are outside this
+  compatibility update.
 
 The pinned inventory remains the 1.11.5 baseline. Compatibility tests separately
 check the newer public API, direct numerical/rendered comparisons, allocation,

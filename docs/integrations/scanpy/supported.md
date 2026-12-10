@@ -1,9 +1,9 @@
 # Scanpy compatibility
 
-Supports Scanpy 1.11.5 through 1.12.x.
+Supports Scanpy 1.11.5 through 1.13.x. Scanpy 1.13 requires Python 3.13 or newer.
 
-Scanpy 1.12.4 cannot compute PAGA tree layouts (`rt` or `rt_circular`). Supply
-positions with `pos=...` or use another layout. Other supported PAGA calls work.
+For Scanpy 1.12.4, 1.12.6, and 1.13.0, supply positions with `pos=...` or use
+another layout in place of the unavailable PAGA `rt` and `rt_circular` layouts.
 
 ## Available plots
 

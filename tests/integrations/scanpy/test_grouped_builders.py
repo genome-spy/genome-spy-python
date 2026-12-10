@@ -14,7 +14,7 @@ from genome_spy.integrations.scanpy._expression import (
     matrixplot_builder as _matrixplot_builder,
 )
 from tests.integrations.scanpy.expression_fixtures import make_tree_adata
-from tests.integrations.scanpy.helpers import points, grid_labels
+from tests.integrations.scanpy.helpers import patch_scanpy_setting, points, grid_labels
 
 sc = pytest.importorskip("scanpy")
 
@@ -541,7 +541,7 @@ def test_hidden_tree_keeps_order_and_swapping_is_idempotent(adata, family):
 
 @pytest.mark.parametrize("family", ["DotPlot", "MatrixPlot"])
 def test_show_displays_once_and_ignores_autosave(adata, monkeypatch, family):
-    monkeypatch.setattr(sc.settings, "_autosave", True)
+    patch_scanpy_setting(monkeypatch, sc.settings, "autosave", True)
     shown = []
     monkeypatch.setattr(gs.TopLevelSpec, "display", lambda chart: shown.append(chart))
     plot = getattr(gsc.pl, family)(adata, ["g1", "g2"], "group")

@@ -4,6 +4,13 @@ import re
 from typing import Any
 
 
+def patch_scanpy_setting(monkeypatch, settings, name: str, value: bool) -> None:
+    """Restore display settings on both the legacy class and 1.13's instance."""
+    # pytest cannot restore a property defined on the legacy metaclass.
+    attribute = f"_{name}" if isinstance(settings, type) else name
+    monkeypatch.setattr(settings, attribute, value)
+
+
 def units(spec: dict[str, Any]) -> list[dict[str, Any]]:
     """Return leaf views while retaining layers as one plotting panel."""
     if "surround" in spec:

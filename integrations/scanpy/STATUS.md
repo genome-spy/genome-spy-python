@@ -12,11 +12,10 @@ Use `import genome_spy.integrations.scanpy as gsc`. The implementation lives in
 `src/genome_spy/integrations/scanpy/`, grouped into six private family packages.
 Shared helpers stay at the root and namespace imports remain lightweight.
 
-The runtime and optional dependency accept Scanpy >=1.11.5,<1.13, excluding
-prereleases. Compatibility covers the pinned 1.11.5 environment and Scanpy 1.12.4
-on Python 3.12 with current scientific dependencies. The reference environment,
-image comparisons and legacy reference signatures stay pinned to 1.11.5. A separate CI job checks
-1.12.4 without changing those references.
+The runtime and optional dependency accept Scanpy >=1.11.5,<1.14, excluding
+prereleases. Compatibility CI checks Scanpy 1.12.6 on Python 3.12 and 1.13.0
+on Python 3.13. The reference environment, image comparisons, and legacy
+reference signatures use Scanpy 1.11.5.
 
 Swapped dotplot scaling follows the installed Scanpy version through the shared
 builder. Scanpy 1.12.4's automatic PAGA tree layout has an upstream missing-argument
