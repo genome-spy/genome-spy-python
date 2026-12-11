@@ -1562,6 +1562,7 @@ class SchemaWrapperGenerator:
             '    """Base class for generated GenomeSpy schema wrappers."""',
             "",
             "    _rootschema = _ROOT_SCHEMA",
+            '    _packaged_schema = (_ROOT_SCHEMA, json.dumps(_ROOT_SCHEMA, sort_keys=True, separators=(",", ":")))',
             "",
             "class Root(GenomeSpySchema):",
             '    """Generated wrapper for the root GenomeSpy specification."""',

@@ -78,6 +78,7 @@ class SchemaBase:
 
     _schema: ClassVar[dict[str, Any]] = {}
     _rootschema: ClassVar[dict[str, Any]] = {}
+    _packaged_schema: ClassVar[tuple[dict[str, Any], str] | None] = None
 
     def __init__(self, **kwds: Any) -> None:
         self._kwds = kwds
@@ -139,8 +140,12 @@ class SchemaBase:
     def validate(cls, instance: dict[str, Any]) -> None:
         """Validate an instance against this wrapper's schema."""
         rootschema = cls._rootschema or cls._schema
-        # Cache by content so custom schemas can still be changed or replaced safely.
-        schema_json = json.dumps(rootschema, sort_keys=True, separators=(",", ":"))
+        packaged = cls._packaged_schema
+        if packaged is not None and rootschema is packaged[0]:
+            schema_json = packaged[1]
+        else:
+            # Custom schemas may be changed or replaced between calls.
+            schema_json = json.dumps(rootschema, sort_keys=True, separators=(",", ":"))
         validator = _root_validator(schema_json).evolve(schema=cls._schema)
         validator.validate(instance)
 
@@ -148,7 +153,7 @@ class SchemaBase:
     def resolve_references(cls) -> dict[str, Any]:
         """Return this class schema with referenced properties merged in."""
         rootschema = cls._rootschema or cls._schema
-        return _resolve_schema_references(cls._schema, rootschema)
+        return deepcopy(_resolve_schema_references(cls._schema, rootschema))
 
 
 def normalize_schema_value(value: Any, *, validate: bool = False) -> Any:
