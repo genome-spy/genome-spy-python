@@ -8,6 +8,7 @@ import pytest
 from jsonschema import SchemaError
 from jsonschema.validators import validator_for
 
+from genome_spy.schema import UnitSpec
 from genome_spy.schemapi import SchemaBase, SchemaValidationError
 
 
@@ -80,3 +81,20 @@ def test_invalid_schema_cannot_reuse_an_earlier_success(wrappers):
         Word(value="after").to_dict()
     field["type"] = "string"
     assert Word(value="recovered").to_dict() == {"value": "recovered"}
+
+
+def test_generated_root_uses_prepared_schema_and_checks_new_values():
+    """Generated wrappers validate new values without serializing the root again."""
+    with patch("genome_spy.schemapi.json.dumps", side_effect=AssertionError):
+        assert UnitSpec(mark="point").to_dict() == {"mark": "point"}
+        with pytest.raises(SchemaValidationError, match="mark"):
+            UnitSpec(mark=3).to_dict()
+
+
+def test_resolving_generated_schema_returns_an_independent_copy():
+    """Callers inspecting schema properties cannot change future validation."""
+    properties = UnitSpec.resolve_references()["properties"]
+    properties["name"]["type"] = "integer"
+    assert UnitSpec(mark="point", name="example").to_dict()["name"] == "example"
+    with pytest.raises(SchemaValidationError, match="name"):
+        UnitSpec(mark="point", name=3).to_dict()
